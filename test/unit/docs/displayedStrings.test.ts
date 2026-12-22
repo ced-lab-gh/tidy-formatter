@@ -123,3 +123,15 @@ describe('displayed strings : messages say what happened and what to do', () => 
     });
   }
 });
+
+describe('tidy.indent : the description names every project file that wins over it', () => {
+  for (const file of ['package.json', 'src/config/optionCatalog.ts']) {
+    it(file, () => {
+      assert.ok(
+        read(file).includes(
+          'a project config (.jsbeautifyrc, .editorconfig, .prettierrc, .soukformatrc) still wins over it'
+        )
+      );
+    });
+  }
+});

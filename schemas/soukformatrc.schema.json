@@ -970,7 +970,7 @@
     "indent": {
       "type": "integer",
       "default": 4,
-      "description": "Indentation size in spaces. When you set it, it overrides the editor tab size (editor.tabSize, or the size VS Code detected in the file); a project config (.editorconfig, .prettierrc, .soukformatrc) still wins over it. Spaces versus tabs stays governed by editor.insertSpaces."
+      "description": "Indentation size in spaces. When you set it, it overrides the editor tab size (editor.tabSize, or the size VS Code detected in the file); a project config (.jsbeautifyrc, .editorconfig, .prettierrc, .soukformatrc) still wins over it. Spaces versus tabs stays governed by editor.insertSpaces."
     },
     "brace_style": {
       "type": "string",
