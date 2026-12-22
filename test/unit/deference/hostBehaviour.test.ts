@@ -440,8 +440,8 @@ describe('deference + Show Effective Configuration in a recording host (LOW-18)'
         const file = path.join(dir, 'a.css');
         writeFileSync(file, '.a{color:red}\n');
         const report = await reportFor(file, { setting });
-        assert.match(report, /competing formatters : Prettier, Biome/);
-        assert.match(report, new RegExp(`deferToOtherFormatters : ${setting}`));
+        assert.match(report, /competing formatters: Prettier, Biome/);
+        assert.match(report, new RegExp(`deferToOtherFormatters: ${setting}`));
       });
     }
 
@@ -450,10 +450,10 @@ describe('deference + Show Effective Configuration in a recording host (LOW-18)'
       const file = path.join(dir, 'a.css');
       writeFileSync(file, '.a{color:red}\n');
       const report = await reportFor(file, { setting: 'notify' });
-      assert.match(report, /\.soukformatignore excludes this file : yes/);
+      assert.match(report, /\.soukformatignore excludes this file: yes/);
       assert.match(
         report,
-        /\.soukformatignore problem : line 3: pattern "lonely\\" cannot be evaluated \(it ends with a lone backslash\); every file under this ignore file's folder is excluded until the line is fixed or removed\./
+        /\.soukformatignore problem: line 3: pattern "lonely\\" cannot be evaluated \(it ends with a lone backslash\); every file under this ignore file's folder is excluded until the line is fixed or removed\./
       );
     });
 
@@ -462,10 +462,10 @@ describe('deference + Show Effective Configuration in a recording host (LOW-18)'
       const file = path.join(dir, 'a.css');
       writeFileSync(file, '.a{color:red}\n');
       const report = await reportFor(file, { setting: 'notify' });
-      assert.match(report, /\.soukformatignore excludes this file : yes/);
+      assert.match(report, /\.soukformatignore excludes this file: yes/);
       assert.match(
         report,
-        /\.soukformatignore problem : the file is too large to read \(1080000 bytes; the limit is 1048576\); every file under this ignore file's folder is excluded until it is shortened or removed\./
+        /\.soukformatignore problem: the file is too large to read \(1080000 bytes; the limit is 1048576\); every file under this ignore file's folder is excluded until it is shortened or removed\./
       );
     });
 
@@ -477,8 +477,8 @@ describe('deference + Show Effective Configuration in a recording host (LOW-18)'
       const file = path.join(workspace, 'a.css');
       writeFileSync(file, '.a{color:red}\n');
       const report = await reportFor(file, { setting: 'notify' }, workspace);
-      assert.ok(report.includes(`.soukformatignore : ${above}`), report);
-      assert.match(report, /\.soukformatignore excludes this file : yes/);
+      assert.ok(report.includes(`.soukformatignore: ${above}`), report);
+      assert.match(report, /\.soukformatignore excludes this file: yes/);
     });
 
     it('prints no problem line for an ordinary exclusion rule', async () => {
@@ -486,7 +486,7 @@ describe('deference + Show Effective Configuration in a recording host (LOW-18)'
       const file = path.join(dir, 'a.css');
       writeFileSync(file, '.a{color:red}\n');
       const report = await reportFor(file, { setting: 'notify' });
-      assert.match(report, /\.soukformatignore excludes this file : yes/);
+      assert.match(report, /\.soukformatignore excludes this file: yes/);
       assert.ok(!report.includes('.soukformatignore problem'));
     });
 
@@ -496,7 +496,7 @@ describe('deference + Show Effective Configuration in a recording host (LOW-18)'
       const file = path.join(dir, 'src', 'a.css');
       writeFileSync(file, '.a{color:red}\n');
       const report = await reportFor(file, { setting: 'notify' });
-      assert.match(report, /\.soukformatignore excludes this file : no/);
+      assert.match(report, /\.soukformatignore excludes this file: no/);
       assert.ok(!report.includes('.soukformatignore problem'));
     });
   });

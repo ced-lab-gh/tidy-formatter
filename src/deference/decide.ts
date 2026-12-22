@@ -97,7 +97,7 @@ export function formatDeferenceMessage(detected: readonly string[]): string {
   const names = listFormatters(detected);
   const base =
     `This workspace already configures ${names}. ` +
-    'Tidy will not take over : your default formatter is unchanged. ' +
+    'Tidy will not take over: your default formatter is unchanged. ' +
     'You can disable Tidy per language for this workspace if you prefer to ' +
     `let ${names} handle formatting.`;
   return detected.includes(FORMATTER_ESLINT) ? `${base} ${ESLINT_FIX_NOTE}` : base;

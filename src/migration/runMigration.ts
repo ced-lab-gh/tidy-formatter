@@ -184,7 +184,8 @@ export async function runMigrationWith(vscode: any): Promise<void> {
       );
       if (!result.ok) {
         void vscode.window.showErrorMessage(
-          `Tidy: could not import all settings (${result.detail}).`
+          `Tidy could not import your settings (${result.detail}). ` +
+            'Check that settings.json is valid and writable, then run Tidy: Migrate from JS-CSS-HTML Formatter again.'
         );
         return;
       }
@@ -218,7 +219,8 @@ export async function runMigration(): Promise<void> {
   } catch (error: unknown) {
     const cause = error instanceof Error ? sanitizeDetail(error.message) : 'unknown error';
     void vscode.window.showErrorMessage(
-      `Tidy: the migration stopped unexpectedly (${cause}).`
+      `Tidy stopped the migration (${cause}). Settings you confirmed before the error ` +
+        'may already be saved. Check settings.json, then run Tidy: Migrate from JS-CSS-HTML Formatter again.'
     );
   }
 }
@@ -249,8 +251,7 @@ export async function showMigrationNotification(
   await markPrompted();
 
   const choice = await vscode.window.showInformationMessage(
-    'JS-CSS-HTML Formatter is installed. Tidy is a safer, maintained ' +
-      'replacement : migrate your settings and switch over?',
+    'Tidy found JS-CSS-HTML Formatter installed. Do you want to import its settings?',
     runNow,
     dontAsk
   );

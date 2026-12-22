@@ -372,7 +372,7 @@ describe('migration flow : a failure part-way restores what was written', () => 
     assert.equal(vscode.workspaceStore.size, 0, 'the settings are exactly as before');
     const error = vscode.shown.find((m) => m.kind === 'error');
     assert.ok(error, 'an error message is shown');
-    assert.ok(error.message.includes('could not import all settings'), error.message);
+    assert.ok(error.message.includes('could not import your settings'), error.message);
     assert.ok(error.message.includes('disk full'), error.message);
     assert.ok(error.message.includes('no key was left written'), error.message);
     assert.ok(!vscode.shown.some((m) => m.message.startsWith(OFFER_PREFIX)), 'the flow stops');

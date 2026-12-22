@@ -28,10 +28,11 @@ import { describeSizeLimit, type EffectiveSizeLimit } from '../config/sizeLimit'
 // multi-line payload carrying the user's own content, which must never reach a
 // notification. Every error surfaced below goes through it.
 import { sanitizeDetail } from '../diagnostics/lastFormat';
+import { unsupportedLanguageMessage } from '../types';
 
 export const SHOW_CONFIG_COMMAND_ID = 'tidy.showEffectiveConfiguration';
 
-const OUTPUT_CHANNEL_NAME = 'Tidy Formatter : Effective Configuration';
+const OUTPUT_CHANNEL_NAME = 'Tidy Formatter: Effective Configuration';
 
 /**
  * The languageIds Tidy can resolve options for. Mirrors the provider list; kept
@@ -268,16 +269,16 @@ export function buildEffectiveConfigReport(input: ReportInput): string {
   const { options, languageId } = input;
   const lines: string[] = [];
 
-  lines.push('Tidy Formatter : Effective Configuration');
+  lines.push('Tidy Formatter: Effective Configuration');
   lines.push('========================================');
-  lines.push(`Document : ${input.documentPath}`);
-  lines.push(`Language : ${languageId}`);
-  lines.push(`Resolved : ${input.now ?? new Date().toISOString()}`);
-  lines.push(`.soukformatrc : ${input.soukformatrcPath ?? '(none found)'}`);
-  lines.push(`.prettierrc : ${input.prettierrcPath ?? '(none found)'}`);
-  lines.push(`.jsbeautifyrc : ${input.jsbeautifyrcPath ?? '(none found)'}`);
+  lines.push(`Document: ${input.documentPath}`);
+  lines.push(`Language: ${languageId}`);
+  lines.push(`Resolved: ${input.now ?? new Date().toISOString()}`);
+  lines.push(`.soukformatrc: ${input.soukformatrcPath ?? '(none found)'}`);
+  lines.push(`.prettierrc: ${input.prettierrcPath ?? '(none found)'}`);
+  lines.push(`.jsbeautifyrc: ${input.jsbeautifyrcPath ?? '(none found)'}`);
   lines.push(
-    `Size limit : ${
+    `Size limit: ${
       input.sizeLimit ? describeSizeLimit(input.sizeLimit) : '(not resolved)'
     }`
   );
@@ -324,7 +325,7 @@ export function buildEffectiveConfigReport(input: ReportInput): string {
   lines.push(...renderFamily(options, languageId, 'core'));
 
   lines.push('');
-  lines.push('Prettier options (TS/JSX, stylistic : AST-invariant)');
+  lines.push('Prettier options (TS/JSX, stylistic, AST-invariant)');
   lines.push('----------------------------------------------------');
   lines.push(...renderFamily(options, languageId, 'prettier'));
 
@@ -418,25 +419,25 @@ function renderIgnoreStatus(status: IgnoreStatus): string[] {
     const why = status.fileIgnoredByList
       ? '.soukformatignore'
       : 'in-source file-ignore marker';
-    lines.push(`  Tidy SKIPS this file (left byte-identical) : via ${why}.`);
+    lines.push(`  Tidy SKIPS this file (left byte-identical): via ${why}.`);
   } else {
     lines.push('  Tidy formats this file (not ignored).');
   }
 
   lines.push(
-    `  .soukformatignore : ${status.soukformatignorePath ?? '(none found)'}`
+    `  .soukformatignore: ${status.soukformatignorePath ?? '(none found)'}`
   );
   lines.push(
-    `  .soukformatignore excludes this file : ${status.fileIgnoredByList ? 'yes' : 'no'}`
+    `  .soukformatignore excludes this file: ${status.fileIgnoredByList ? 'yes' : 'no'}`
   );
   if (status.ignoreFileProblem !== undefined) {
-    lines.push(`  .soukformatignore problem : ${status.ignoreFileProblem}`);
+    lines.push(`  .soukformatignore problem: ${status.ignoreFileProblem}`);
   }
   lines.push(
-    `  in-source file-ignore marker : ${status.fileIgnoredByMarker ? 'yes' : 'no'}`
+    `  in-source file-ignore marker: ${status.fileIgnoredByMarker ? 'yes' : 'no'}`
   );
   lines.push(
-    `  in-source protected regions : ${status.protectedRegionCount}` +
+    `  in-source protected regions: ${status.protectedRegionCount}` +
       (status.protectedRegionCount > 0 ? ' (kept verbatim)' : '')
   );
 
@@ -444,9 +445,9 @@ function renderIgnoreStatus(status: IgnoreStatus): string[] {
     status.competingFormatters.length > 0
       ? status.competingFormatters.join(', ')
       : '(none detected)';
-  lines.push(`  competing formatters : ${competing}`);
+  lines.push(`  competing formatters: ${competing}`);
   lines.push(
-    `  deferToOtherFormatters : ${status.deferenceSetting} ` +
+    `  deferToOtherFormatters: ${status.deferenceSetting} ` +
       '(Tidy never changes your default formatter)'
   );
 
@@ -517,7 +518,7 @@ export async function showEffectiveConfiguration(): Promise<void> {
   const languageId = toSupportedLangId(document.languageId);
   if (!languageId) {
     void vscode.window.showInformationMessage(
-      `Tidy: the language "${document.languageId}" is not supported.`
+      unsupportedLanguageMessage(document.languageId)
     );
     return;
   }
@@ -557,7 +558,8 @@ export async function showEffectiveConfiguration(): Promise<void> {
     const detail =
       error instanceof Error ? sanitizeDetail(error.message) : 'unknown error';
     void vscode.window.showErrorMessage(
-      `Tidy: could not resolve the configuration (${detail}).`
+      `Tidy could not work out the effective configuration (${detail}). ` +
+        'Check your settings and project config files, then run the command again.'
     );
     return;
   }

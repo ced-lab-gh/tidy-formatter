@@ -408,25 +408,23 @@ function showEnableSuccess(
       } catch (error: unknown) {
         const cause = safeCause(error);
         void vscode.window.showErrorMessage(
-          `Tidy: could not revert format on save for ` +
-            `${written.map((w) => w.lang).join(', ')}. ` +
-            `Check editor.formatOnSave in your settings. (${cause})`
+          `Tidy could not revert format on save for ${written.map((w) => w.lang).join(', ')}. ` +
+            `Open Settings and check editor.formatOnSave for these languages. (${cause})`
         );
         return;
       }
 
       if (outcome.failed.length > 0) {
         void vscode.window.showErrorMessage(
-          `Tidy: could not revert format on save for ` +
-            `${outcome.failed.join(', ')}. Check editor.formatOnSave in your ` +
-            `settings.`
+          `Tidy could not revert format on save for ${outcome.failed.join(', ')}. ` +
+            'Open Settings and check editor.formatOnSave for these languages.'
         );
         return;
       }
       if (outcome.reverted.length === 0) {
         void vscode.window.showInformationMessage(
-          'Tidy: nothing to revert; the format-on-save keys were already ' +
-            'changed since.'
+          'Tidy: nothing to revert. The format-on-save settings were changed after ' +
+            'Tidy wrote them, so they were left as they are.'
         );
         return;
       }
@@ -550,8 +548,8 @@ export async function runFormatOnSaveStep(
     // Belt-and-braces: this step must never break the command that hosts it.
     const cause = safeCause(error);
     void vscode.window.showErrorMessage(
-      `Tidy: the format-on-save step failed (${cause}). No setting was changed ` +
-        `unless a success message said otherwise.`
+      `Tidy could not finish the format-on-save step (${cause}). ` +
+        'Open Settings to check editor.formatOnSave.'
     );
   }
 }

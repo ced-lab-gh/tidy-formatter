@@ -156,7 +156,7 @@ export const ENGINE_ERROR_WARNING_MESSAGE =
  * Content-free like every other surfaced string: it names no part of the file.
  */
 export const TAG_SPLIT_WARNING_MESSAGE =
-  'Tidy did not apply the format: the selection cuts through a tag, so it is not a complete piece of markup, no equivalence check ran and nothing was changed. Select whole elements and try again. Your file is intact.';
+  'Tidy did not apply the format: the selection cuts through a tag, so it is not a complete piece of markup and nothing was changed. Select whole elements and try again. Your file is intact.';
 
 /**
  * Message for the second abort the pipeline decides ON ITS OWN (M3-1): a

@@ -88,3 +88,11 @@ export interface FormatOutcome {
    */
   detail?: string;
 }
+
+/** Shown by the commands run on a file of a language Tidy does not format. */
+export function unsupportedLanguageMessage(languageId: string): string {
+  return (
+    `Tidy does not format "${languageId}" files. Supported: CSS, SCSS, LESS, HTML, JSON, JSONC, ` +
+    'JavaScript, TypeScript, TSX, JSX and Vue.'
+  );
+}
