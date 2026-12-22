@@ -4,7 +4,7 @@
 
 ## Activation
 
-Tidy declares activation on its eleven languages; since VS Code 1.74 an extension is additionally activated when one of its contributed commands is invoked, which you start from the Command Palette or the status bar menu.
+Tidy declares activation on its eleven languages and on the ten template languages; since VS Code 1.74 an extension is additionally activated when one of its contributed commands is invoked, which you start from the Command Palette or the status bar menu.
 
 ## Startup
 
@@ -31,7 +31,7 @@ If a chunk fails to load, the format is aborted and the file is left untouched. 
 
 For supported files Tidy shows one status bar item: ready, turned off for the language, excluded by `.soukformatignore`, over the size cap, or owned by another default formatter. After a format attempt it briefly shows the result. Clicking it opens a menu: **Explain last format**, **Preview format (diff)**, **Show effective configuration**, **Use Tidy as My Formatter**, **Who Formats This File?** and **Show Format History**. Hide it with `tidy.statusBar.enable`.
 
-The item only observes. It repaints when you switch editor, when a setting in the `tidy` section or `editor.defaultFormatter` changes (a change to any other setting is ignored), or when a format attempt ends. The two editor events Tidy subscribes to are `window.onDidChangeActiveTextEditor` and `workspace.onDidChangeConfiguration`, and no editor event can make Tidy format, edit or write anything.
+The item only observes. It repaints when you switch editor, when a setting in the `tidy` section or `editor.defaultFormatter` changes (a change to any other setting is ignored), or when a format attempt ends. The two editor events Tidy subscribes to are `window.onDidChangeActiveTextEditor` and `workspace.onDidChangeConfiguration`, and no editor event can make Tidy format, edit or write anything. A change to `tidy.templates.enable` also adds or removes the template formatter.
 
 The item and its tooltip carry the language id, the engine id, the status, a timestamp, whether it was a selection, a short sanitized reason and, when relevant, the extension id of the formatter that owns the language instead of Tidy, the size cap in KB, and the name of the setting key involved (`tidy.<lang>.enable`, `tidy.maxFileSizeKB` or `tidy.json.maxFileSizeKB`). Never your file's name and never a line of its content.
 

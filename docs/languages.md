@@ -16,6 +16,19 @@ Common inline elements stay on their line, including `font`, `nobr`, `slot`, `pi
 
 Known limits: a `<script>` or `<style>` written glued between two inline items, a `<picture>` with a `<source>` glued after inline content, and an unknown lower-case tag without a hyphen glued to inline content make the format refused.
 
+## HTML templates
+
+Tidy can format Handlebars, Django, Jinja, Twig, Nunjucks, EJS, ERB and Liquid templates. It is off by default: turn on `tidy.templates.enable`. It is opt-in because when Tidy is the only formatter of a language and format on save is on, VS Code uses it on its own.
+
+- Languages: `handlebars`, `django-html`, `jinja-html`, `twig`, `nunjucks`, `ejs`, `erb`, `html.erb` and `liquid`, and `jinja` files named `*.html.j2`, `*.html.jinja`, `*.html.jinja2` or `*.htm.*`. They come from other extensions; Tidy does not define them.
+- The HTML options apply, including the `html` section of `.soukformatrc`. Indentation follows the HTML tags: a `for` or `if` tag does not add a level.
+- Template tags, template comments and blocks such as `raw`, `verbatim`, `comment`, `blocktranslate`, `capture` or `schema` come back byte for byte.
+- Whole documents only, not selections. *Preview Format (Diff)*, *Show Effective Configuration*, *Use Tidy as My Formatter* and the multi-file commands do not cover templates.
+
+Tidy only formats a template that starts with HTML markup and whose tags nest. It leaves the others as they are and says why: templates that produce YAML, CSS, JavaScript, SQL, XML or plain text; front matter; a tag opened in one branch of a condition and closed in another; partials that open a tag closed elsewhere; `<li{% if x %}>` (no space before the template tag); Jinja `#` line statements and ERB `%` lines; Markdown and preformatted helper blocks.
+
+`tidy.html.enable` does not govern templates.
+
 ## CSS, SCSS and LESS
 
 Collapsed rules become readable blocks. `tidy.css.brace_style`, `tidy.selector_separator_newline`, `tidy.newline_between_rules` and `tidy.space_around_combinator` control the layout. If js-beautify's result fails the check, Tidy tries Prettier's PostCSS printer once, and writes only a result that passes.

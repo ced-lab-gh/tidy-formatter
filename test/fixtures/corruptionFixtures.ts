@@ -562,6 +562,16 @@ export const corruptionFixtures: CorruptionFixture[] = [
     stillParses: true
   },
   {
+    id: 'CORR-LESS-PAGE-SELECTOR',
+    desc:
+      '@page:first rewritten to @page: first is a rule browsers drop, must be rejected',
+    category: 'less',
+    lang: 'less',
+    input: '@page:first {\n  margin: 0;\n}',
+    output: '@page: first {\n  margin: 0;\n}',
+    stillParses: true
+  },
+  {
     id: 'CORR-LESS-NBSP-VARIABLE-VALUE',
     desc:
       'U+00A0 inside a LESS variable value rewritten to a space changes the value the variable holds, must be rejected',

@@ -1211,7 +1211,14 @@ function normalizeLessVariableAtRule(
   // direction for a verifier.
   const colon = rawName.indexOf(':');
   const rest = rawParams !== undefined && trimCssWhitespace(rawParams) !== '' ? rawParams : '';
-  if (colon === -1 || (rest !== '' && (colon === 0 || hasBlock))) {
+  // With a block, only a detached ruleset (`@d:{...}`) is a variable: `@page:first`
+  // is a page selector, and `@page: first` is a rule every browser drops.
+  const tail = rawName.slice(colon + 1);
+  if (
+    colon === -1 ||
+    (hasBlock && (rest !== '' || tail !== '')) ||
+    (rest !== '' && colon === 0)
+  ) {
     return { name: rawName, params: rawParams, split: false };
   }
   // `@l:1px solid red` is cut at its first space or paren: name "l:1px", params

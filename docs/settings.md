@@ -18,7 +18,7 @@ Tidy exposes **32** js-beautify options and **12** AST-safe Prettier stylistic o
 }
 ```
 
-The others cannot: `tidy.<lang>.enable` is per language by name, and `tidy.maxFileSizeKB`, `tidy.json.maxFileSizeKB`, `tidy.editorconfig`, `tidy.prettier.respectProjectConfig`, `tidy.soukformatrc`, `tidy.respectSoukformatignore`, `tidy.jsbeautifyrc`, `tidy.vue.formatScript`, `tidy.deferToOtherFormatters` and `tidy.statusBar.enable` are behaviour switches. `tidy.editorconfig`, `tidy.prettier.respectProjectConfig`, `tidy.soukformatrc`, `tidy.respectSoukformatignore`, `tidy.jsbeautifyrc` and `tidy.vue.formatScript` are declared `resource`-scoped, so each folder of a multi-root workspace can carry its own value. The rest are window-scoped: one value for the whole window.
+The others cannot: `tidy.<lang>.enable` is per language by name, and `tidy.maxFileSizeKB`, `tidy.json.maxFileSizeKB`, `tidy.editorconfig`, `tidy.prettier.respectProjectConfig`, `tidy.soukformatrc`, `tidy.respectSoukformatignore`, `tidy.jsbeautifyrc`, `tidy.vue.formatScript`, `tidy.templates.enable`, `tidy.deferToOtherFormatters` and `tidy.statusBar.enable` are behaviour switches. `tidy.editorconfig`, `tidy.prettier.respectProjectConfig`, `tidy.soukformatrc`, `tidy.respectSoukformatignore`, `tidy.jsbeautifyrc`, `tidy.vue.formatScript` and `tidy.templates.enable` are declared `resource`-scoped, so each folder of a multi-root workspace can carry its own value. The rest are window-scoped: one value for the whole window.
 
 ## General & Safety
 
@@ -36,6 +36,7 @@ The others cannot: `tidy.<lang>.enable` is per language by name, and `tidy.maxFi
 | `tidy.javascriptreact.enable` | `true` | Enable Tidy as a formatting provider for JSX (JavaScript React). |
 | `tidy.vue.enable` | `true` | Enable Tidy as a formatting provider for Vue single-file components (template, style and script blocks). |
 | `tidy.vue.formatScript` | `true` | Format the `<script>` and `<script setup>` blocks of .vue files with the JavaScript and TypeScript engines. Turn it off to keep script blocks byte for byte. A script with a src attribute or an unsupported lang is always kept as it is. |
+| `tidy.templates.enable` | `false` | Format HTML templates with Tidy: Handlebars, Django, Jinja (.html.j2, .html.jinja), Twig, Nunjucks, EJS, ERB and Liquid. Off by default. Template tags and comments are kept byte for byte, only whole documents are formatted, and a file that does not look like balanced HTML is left as it is. The html options apply. |
 | `tidy.maxFileSizeKB` | `5120` | Skip formatting (with a notification) for documents larger than this size in KB. 0 disables the size guard. For JSON and JSONC documents, tidy.json.maxFileSizeKB takes precedence over this value. |
 | `tidy.json.maxFileSizeKB` | `10240` | Size cap in KB for JSON and JSONC documents only, taking precedence over tidy.maxFileSizeKB for these two languages. JSON gets a higher default because Tidy formats it on a fast linear path and verifies it with a cheap value-equality check, so large files such as package-lock.json format instead of being skipped. 0 disables the cap for JSON/JSONC. When this setting is unset, an explicitly configured tidy.maxFileSizeKB still applies to JSON. |
 

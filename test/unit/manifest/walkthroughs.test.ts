@@ -249,10 +249,10 @@ describe('manifest : anti-hijack invariants (ARCH-01/03, DPB-03)', () => {
     }
   });
 
-  it('keeps keywords at 10 or fewer', () => {
+  it('keeps keywords at 30 or fewer (the Marketplace limit)', () => {
     assert.ok(
-      manifest.keywords.length <= 10,
-      `keywords must be <= 10 (got ${manifest.keywords.length})`
+      manifest.keywords.length <= 30,
+      `keywords must be <= 30 (got ${manifest.keywords.length})`
     );
   });
 });

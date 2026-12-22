@@ -34,8 +34,9 @@ Tidy is a formatter and beautifier you can configure. It formats a file when you
 | TypeScript | Prettier | syntax tree compare |
 | JSX and TSX (React) | Prettier | syntax tree compare and JSX tag boundaries |
 | Vue single-file components | one engine per block | each block, then the whole file |
+| HTML templates (opt-in): Handlebars, Django, Jinja, Twig, Nunjucks, EJS, ERB, Liquid | js-beautify | as HTML, template tags kept |
 
-Vue needs a Vue language extension such as Volar. Indented `.sass` and Astro are not supported. [Details per language](docs/languages.md).
+Vue needs a Vue language extension such as Volar. Templates need `tidy.templates.enable`, which is off by default. Indented `.sass` and Astro are not supported. [Details per language](docs/languages.md).
 
 ## Safety
 
@@ -51,10 +52,10 @@ Vue needs a Vue language extension such as Volar. Indented `.sass` and Astro are
 
 - Format or check several files at once: a folder, the whole workspace, or the files changed in Git.
 - Vue `<script>` and `<script setup>` blocks are now formatted.
+- HTML templates (Handlebars, Django, Jinja, Twig, Nunjucks, EJS, ERB, Liquid), once you turn on `tidy.templates.enable`.
 - Tidy reads `.jsbeautifyrc` (the output can change in a project that has one), and can create a `.soukformatrc` from your settings.
 - New layout settings, from CSS braces to attribute wrapping and inline elements.
-- `@ts-ignore`, `@ts-expect-error` and `eslint-disable` line comments stay on their code, or the format is refused.
-- A stricter HTML check refuses a format that would add or remove a space between inline elements.
+- Stricter checks: `@ts-ignore` and `eslint-disable` line comments stay on their code, and no space appears or disappears between inline HTML elements.
 - Format Selection keeps your indentation, and several valid LESS, SCSS, HTML and TypeScript files are no longer refused.
 
 Full list in the [changelog](CHANGELOG.md).
@@ -74,6 +75,7 @@ Indentation follows your editor (`editor.tabSize`, `editor.insertSpaces`). Proje
 | `tidy.prettier.singleQuote` | `false` | Single quotes in TypeScript, TSX and JSX. |
 | `tidy.prettier.semi` | `true` | Semicolons in TypeScript, TSX and JSX. |
 | `tidy.vue.formatScript` | `true` | Format the script blocks of `.vue` files. |
+| `tidy.templates.enable` | `false` | Format HTML templates such as Handlebars, Twig, EJS or Liquid. |
 | `tidy.<lang>.enable` | `true` | Turn Tidy off for one language, e.g. `tidy.json.enable`. |
 | `tidy.editorconfig` | `true` | Read `.editorconfig`. |
 | `tidy.prettier.respectProjectConfig` | `true` | Read the project's Prettier config for the files Prettier prints. |

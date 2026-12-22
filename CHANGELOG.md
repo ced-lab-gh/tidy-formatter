@@ -15,6 +15,7 @@ Tidy 1.1 formats several files at once and the scripts of Vue files, reads `.jsb
 - *Format with Tidy* and *Check Formatting with Tidy* in the Explorer context menu, for the selected files and folders.
 - **Vue scripts.** `<script>` and `<script setup>` blocks (`lang` absent, `js`, `ts`, `jsx` or `tsx`) are formatted and checked like the matching file. `tidy.vue.formatScript` (on by default) turns it off. `tidy.prettier.*` and the stylistic keys of `.prettierrc` apply to the TypeScript and JSX blocks.
 - `tidy-ignore-start` / `tidy-ignore-end` regions work inside the blocks of a `.vue` file and around whole blocks.
+- **HTML templates, opt-in.** With `tidy.templates.enable` (off by default), *Format Document* also works on Handlebars, Django, Jinja, Twig, Nunjucks, EJS, ERB and Liquid templates, through the HTML engine and the HTML check. Template tags come back byte for byte. A template that does not look like balanced HTML is left as it is, with the reason.
 - **`.jsbeautifyrc`** is read for the files js-beautify prints (new setting `tidy.jsbeautifyrc`, on by default). It wins over VS Code settings and loses to `.editorconfig`, `.prettierrc` and `.soukformatrc`. It is not read in Restricted Mode.
 - **Tidy: Create Project Config** writes a `.soukformatrc` from your settings, after showing it and asking you to confirm.
 - Completion and validation for `.soukformatrc`, which now opens as JSON with Comments.
@@ -44,6 +45,7 @@ Tidy 1.1 formats several files at once and the scripts of Vue files, reads `.jsb
 - No more visible space inserted between inline elements such as `<span>$</span><font>99</font>`.
 - A `}}`, `%}` or `%>` inside a quoted string no longer ends a template tag.
 - HTML pages with template scripts, or template tags in `<script>` or `<style>`, are no longer refused because of them.
+- LESS: `@page:first` was rewritten as `@page: first`, which browsers drop. Such a file is now refused; write `@page :first`.
 - LESS variables written as `@w:calc(100% - 10px);` and SCSS named arguments such as `@include foo($a:1px)` are no longer refused.
 - TypeScript declarations without a value (`export const a: string;`) are no longer refused.
 - A TypeScript, TSX or JSX file with a quoted object key (`{"json": 1}`) is no longer refused: keys keep their quotes.

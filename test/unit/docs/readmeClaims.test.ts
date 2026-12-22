@@ -682,6 +682,7 @@ describe('README : the per-language override claim names the real exceptions', (
       'tidy.respectSoukformatignore',
       'tidy.jsbeautifyrc',
       'tidy.vue.formatScript',
+      'tidy.templates.enable',
       'tidy.deferToOtherFormatters',
       'tidy.statusBar.enable'
     ];
@@ -1576,10 +1577,11 @@ describe('README : the behaviour switches do not all have the same reach', () =>
     'tidy.soukformatrc',
     'tidy.respectSoukformatignore',
     'tidy.jsbeautifyrc',
-    'tidy.vue.formatScript'
+    'tidy.vue.formatScript',
+    'tidy.templates.enable'
   ];
 
-  it('six of them are declared resource-scoped in the manifest', () => {
+  it('seven of them are declared resource-scoped in the manifest', () => {
     const props = manifestProperties();
     for (const key of RESOURCE_SCOPED) {
       assert.equal(
@@ -2609,6 +2611,7 @@ describe('CHANGELOG : the 0.3.0 settings count is the count that shipped', () =>
     'tidy.inline_elements',
     'tidy.jsbeautifyrc',
     'tidy.vue.formatScript',
+    'tidy.templates.enable',
     'tidy.css.brace_style',
     'tidy.unindent_chained_methods',
     'tidy.wrap_attributes_min_attrs',
@@ -2627,8 +2630,8 @@ describe('CHANGELOG : the 0.3.0 settings count is the count that shipped', () =>
     ...ADDED_IN_110
   ];
 
-  it('the manifest declares 65 settings today', () => {
-    assert.equal(Object.keys(manifestProperties()).length, 65);
+  it('the manifest declares 66 settings today', () => {
+    assert.equal(Object.keys(manifestProperties()).length, 66);
   });
 
   it('today minus what landed after 0.3.0 is the 46 the entry now states', () => {
