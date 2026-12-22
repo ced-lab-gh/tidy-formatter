@@ -20,7 +20,8 @@ Known limits: a `<script>` or `<style>` written glued between two inline items, 
 
 Tidy can format Handlebars, Django, Jinja, Twig, Nunjucks, EJS, ERB and Liquid templates. It is off by default: turn on `tidy.templates.enable`. It is opt-in because when Tidy is the only formatter of a language and format on save is on, VS Code uses it on its own.
 
-- Languages: `handlebars`, `django-html`, `jinja-html`, `twig`, `nunjucks`, `ejs`, `erb`, `html.erb` and `liquid`, and `jinja` files named `*.html.j2`, `*.html.jinja`, `*.html.jinja2` or `*.htm.*`. They come from other extensions; Tidy does not define them.
+- Languages: `handlebars`, `django-html`, `jinja-html`, `twig`, `nunjucks`, `ejs`, `erb`, `html.erb` and `liquid`, and `jinja` files named `*.html.j2`, `*.html.jinja`, `*.html.jinja2` or `*.htm.*`. Except for Handlebars, they come from other extensions; Tidy does not define them.
+- VS Code already formats Handlebars itself. To use Tidy there, run *Format Document With...* and choose *Configure Default Formatter...*.
 - The HTML options apply, including the `html` section of `.soukformatrc`. Indentation follows the HTML tags: a `for` or `if` tag does not add a level.
 - Template tags, template comments and blocks such as `raw`, `verbatim`, `comment`, `blocktranslate`, `capture` or `schema` come back byte for byte.
 - Whole documents only, not selections. *Preview Format (Diff)*, *Show Effective Configuration*, *Use Tidy as My Formatter* and the multi-file commands do not cover templates.
