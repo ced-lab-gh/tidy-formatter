@@ -150,7 +150,16 @@ export function mapJsbeautifyrc(
   if (tabs !== undefined) {
     values.indent_with_tabs = tabs;
   }
-  return { values, warnings };
+  return { values, warnings: capped(warnings) };
+}
+
+const MAX_WARNINGS = 20;
+
+function capped(warnings: string[]): string[] {
+  const more = warnings.length - MAX_WARNINGS;
+  return more <= 0
+    ? warnings
+    : [...warnings.slice(0, MAX_WARNINGS), `${JSBEAUTIFYRC_FILENAME}: and ${more} more warnings.`];
 }
 
 /** The layer with its additive tag lists joined to what the lower layers already hold. */
@@ -178,13 +187,13 @@ function load(path: string, identity: FileIdentity): Parsed | undefined {
     return cached.parsed;
   }
   cache.delete(path);
-  let text: string;
+  let parsed: Parsed;
   try {
-    text = readFileSync(path, 'utf8');
+    // The parser is recursive: a file nested deep enough overflows the stack.
+    parsed = parseConfigText(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''), path);
   } catch {
     return undefined; // the caller reports it as unreadable.
   }
-  const parsed = parseConfigText(text.replace(/^\uFEFF/, ''), path);
   if (canProveFreshness(identity, Date.now())) {
     if (cache.size >= MAX_CACHED) {
       cache.delete(cache.keys().next().value as string);
