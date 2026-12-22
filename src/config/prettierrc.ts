@@ -82,7 +82,9 @@ export const PRETTIERRC_LANGS: readonly LangId[] = [
   'typescript',
   'typescriptreact',
   'javascriptreact',
-  'javascript'
+  'javascript',
+  // .vue: for its scripts. tabWidth/useTabs stay out (shared with template/style).
+  'vue'
 ];
 
 /**
@@ -268,6 +270,10 @@ export function mapPrettierConfig(
 ): Record<string, unknown> {
   const values: Record<string, unknown> = {};
   const printedByPrettier = printEngine === 'prettier';
+  const whyNot =
+    languageId === 'vue'
+      ? ' to a .vue file, whose template and style blocks are printed by js-beautify'
+      : ': this file is printed by js-beautify, not by Prettier';
 
   for (const key of Object.keys(root)) {
     const raw = root[key];
@@ -286,7 +292,7 @@ export function mapPrettierConfig(
     if (key === 'tabWidth') {
       if (!printedByPrettier) {
         warnings.push({
-          message: `${where}: "tabWidth" is not applied: this file is printed by js-beautify, not by Prettier; ignored.`
+          message: `${where}: "tabWidth" is not applied${whyNot}; ignored.`
         });
       } else if (isPositiveInteger(raw)) {
         values.tabSize = raw;
@@ -301,7 +307,7 @@ export function mapPrettierConfig(
     if (key === 'useTabs') {
       if (!printedByPrettier) {
         warnings.push({
-          message: `${where}: "useTabs" is not applied: this file is printed by js-beautify, not by Prettier; ignored.`
+          message: `${where}: "useTabs" is not applied${whyNot}; ignored.`
         });
       } else if (typeof raw === 'boolean') {
         // Prettier speaks useTabs; the canonical vocabulary is insertSpaces.

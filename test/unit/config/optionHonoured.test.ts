@@ -136,9 +136,9 @@ describe('config/optionCatalog : a blank-line option is declared exactly where i
 describe('config/optionCatalog : tidy.brace_style says where it applies (LOW-16)', () => {
   const entry = findBySettingKey('tidy.brace_style')!;
 
-  it('is declared for JavaScript only', () => {
+  it('is declared for JavaScript only (.vue: its js <script> blocks)', () => {
     for (const lang of SUPPORTED_LANG_IDS) {
-      assert.equal(appliesToLanguage(entry, lang), lang === 'javascript', lang);
+      assert.equal(appliesToLanguage(entry, lang), lang === 'javascript' || lang === 'vue', lang);
     }
   });
 
@@ -279,6 +279,8 @@ type SampleKind = 'js' | 'html' | 'jsx-attrs' | 'objects';
 /** A Vue SFC whose template holds the given markup (the style part is not needed here). */
 const inTemplate = (markup: string): string => `<template>${markup}</template>\n`;
 
+const inScript = (attrs: string, code: string): string => `<script${attrs}>\n${code}</script>\n`;
+
 /** Samples per language; an option changes a language if ANY of its samples changes. */
 function samplesFor(kind: SampleKind): Readonly<Record<CatalogLang, readonly string[]>> {
   const others = {
@@ -293,7 +295,10 @@ function samplesFor(kind: SampleKind): Readonly<Record<CatalogLang, readonly str
       return {
         ...others,
         html: [`<div><script>${JS_CONTROL}</script><p>${LOREM}</p></div>\n`],
-        vue: [inTemplate(`<div><script>${JS_CONTROL}</script><p>${LOREM}</p></div>\n`)],
+        vue: [
+          inTemplate(`<div><script>${JS_CONTROL}</script><p>${LOREM}</p></div>\n`),
+          inScript('', JS_CONTROL)
+        ],
         javascript: [JS_CONTROL],
         typescript: [JS_CONTROL],
         typescriptreact: [JS_CONTROL],
@@ -314,7 +319,11 @@ function samplesFor(kind: SampleKind): Readonly<Record<CatalogLang, readonly str
       return {
         ...others,
         html: [HTML_TAGS],
-        vue: [inTemplate(HTML_TAGS_VUE)],
+        vue: [
+          inTemplate(HTML_TAGS_VUE),
+          inScript(' lang="tsx"', JSX_AND_OBJECT),
+          inScript('', JSX_AND_OBJECT)
+        ],
         // A .js file is printed by Prettier only when it holds JSX, so both shapes
         // are tried: the option works on a .js file if it works on either.
         javascript: [JSX_AND_OBJECT, JS_CONTROL],
@@ -343,7 +352,7 @@ const SIX: readonly SixOption[] = [
     bag: (v) => ({ space_before_conditional: v }),
     dflt: true,
     nonDefault: false,
-    expected: ['javascript']
+    expected: ['javascript', 'vue']
   },
   {
     settingKey: 'tidy.jslint_happy',
@@ -351,7 +360,7 @@ const SIX: readonly SixOption[] = [
     bag: (v) => ({ jslint_happy: v }),
     dflt: false,
     nonDefault: true,
-    expected: ['javascript']
+    expected: ['javascript', 'vue']
   },
   {
     settingKey: 'tidy.content_unformatted',
@@ -375,7 +384,7 @@ const SIX: readonly SixOption[] = [
     bag: (v) => ({ prettier: { singleAttributePerLine: v } }),
     dflt: false,
     nonDefault: true,
-    expected: ['typescriptreact', 'javascriptreact', 'javascript']
+    expected: ['typescriptreact', 'javascriptreact', 'javascript', 'vue']
   },
   {
     settingKey: 'tidy.prettier.objectWrap',
@@ -383,7 +392,7 @@ const SIX: readonly SixOption[] = [
     bag: (v) => ({ prettier: { objectWrap: v } }),
     dflt: 'preserve',
     nonDefault: 'collapse',
-    expected: ['typescript', 'typescriptreact', 'javascriptreact', 'javascript']
+    expected: ['typescript', 'typescriptreact', 'javascriptreact', 'javascript', 'vue']
   }
 ];
 

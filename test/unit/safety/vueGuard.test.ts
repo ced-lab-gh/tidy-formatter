@@ -62,8 +62,9 @@ describe('safety/vueGuard : rejects corruption (zero edit upstream)', () => {
     rejects(SFC.replace('const a = 1;', 'const a = 2;'), 'script must be verbatim');
   });
 
-  it('rejects a script reindent too (v1 promises byte-for-byte, not AST-equal)', () => {
-    rejects(SFC.replace('const a = 1;', '  const a = 1;'), 'script must be verbatim');
+  it('accepts a script reindent: the AST is the same (v1.1)', () => {
+    const output = SFC.replace('const a = 1;', '  const a = 1;');
+    assert.equal(vueSfcEqual(SFC, output).equivalent, true);
   });
 
   it('rejects a dropped comment between blocks', () => {

@@ -715,11 +715,11 @@ export const guardFixtures: GuardFixture[] = [
   // ---- Vue SFC (ADD-15) ---------------------------------------------------
   {
     id: 'GUARD-VUE-SCRIPT-MUTATION',
-    desc: 'any byte change inside an SFC <script> block must be rejected (v1 verbatim promise)',
+    desc: 'a value change inside an SFC <script> block must be rejected (v1.1: compared by AST)',
     ref: 'ADD-15 spec item 4',
     lang: 'vue',
     input: '<template>\n<p>x</p>\n</template>\n<script>\nlet a=1\n</script>\n',
-    output: '<template>\n<p>x</p>\n</template>\n<script>\nlet a = 1\n</script>\n',
+    output: '<template>\n<p>x</p>\n</template>\n<script>\nlet a = 2\n</script>\n',
     equivalent: false
   },
   {

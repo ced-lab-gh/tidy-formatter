@@ -77,6 +77,7 @@ import type { ProtectedSpan } from './sliceEdges';
 import { findVerbatimBodySpans } from './rawBodies';
 import { scanMarkers, type MarkerScan, type ProtectedRange } from '../ignore/markers';
 import { applyMask, restoreMask } from '../ignore/mask';
+import { hasStraddlingRegion } from '../vue/sfcBlocks';
 import {
   findFrontMatter,
   findHtmlTemplateIslandSpans,
@@ -226,13 +227,11 @@ export const UNHONOURED_IGNORE_MASK_UNAVAILABLE =
   `${UNHONOURED_IGNORE_PREFIX}: no safe placeholder could be used for the marked span, so it was formatted normally`;
 
 /**
- * The span carries a tidy-ignore REGION marker inside a Vue file (ADD-15 v1).
- * The Vue engine has no region mask, and the Prettier sentence would be false
- * here, so this says what is true: the region was formatted, and the file-level
- * marker is the supported way to leave a whole .vue file alone.
+ * A tidy-ignore span of a Vue file that crosses a block boundary. The Vue engine
+ * masks block by block (see hasStraddlingRegion), so it cannot keep that one.
  */
 export const UNHONOURED_IGNORE_VUE_REGIONS =
-  `${UNHONOURED_IGNORE_PREFIX}: regions are not supported in Vue files yet, so the marked span was formatted normally (a tidy-ignore-file marker at the top of the file works)`;
+  `${UNHONOURED_IGNORE_PREFIX}: a marked span crosses a block boundary of this Vue file, so part of it may be formatted; keep the start and end markers inside one block, or around whole blocks`;
 
 /**
  * Languages whose engine does NOT natively honour in-source ignore directives,
@@ -243,9 +242,8 @@ export const UNHONOURED_IGNORE_VUE_REGIONS =
  * {@link UNHONOURED_IGNORE_PRETTIER_PATH}). Moved verbatim from
  * providers/formattingProvider.ts (ADD-02).
  *
- * 'vue' is deliberately ABSENT (ADD-15 v1): the Vue engine owns its own
- * block-level mask/restore, and in-source ignore REGIONS inside an SFC are a
- * documented v1 limitation (the FILE-level marker works via commentSyntaxFor).
+ * 'vue' is deliberately ABSENT (ADD-15): the Vue engine masks the regions of
+ * each block itself (the FILE-level marker works via commentSyntaxFor).
  */
 const REGION_MASKING_LANGUAGES: ReadonlySet<LangId> = new Set<LangId>([
   'css',
@@ -331,13 +329,18 @@ function unhonouredIgnoreFor(
   ranges: readonly ProtectedRange[],
   regionMask: EngineMask | undefined
 ): string | undefined {
+  // Vue markers live inside <style> / <script> comments too, which the
+  // document scan behind `ranges` does not read.
+  if (languageId === 'vue') {
+    return input.includes('tidy-ignore') && hasStraddlingRegion(input)
+      ? UNHONOURED_IGNORE_VUE_REGIONS
+      : undefined;
+  }
   if (!ranges.some((range) => isTidyIgnoreRange(input, range))) {
     return undefined;
   }
   if (!REGION_MASKING_LANGUAGES.has(languageId)) {
-    return languageId === 'vue'
-      ? UNHONOURED_IGNORE_VUE_REGIONS
-      : UNHONOURED_IGNORE_PRETTIER_PATH;
+    return UNHONOURED_IGNORE_PRETTIER_PATH;
   }
   return regionMask === undefined
     ? UNHONOURED_IGNORE_MASK_UNAVAILABLE

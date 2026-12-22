@@ -106,7 +106,8 @@ const CSS_LANGS: readonly CatalogLang[] = ['css', 'scss', 'less', 'vue'];
 // runs through the js-beautify html engine (ADD-15).
 const HTML_LANGS: readonly CatalogLang[] = ['html', 'vue'];
 // js-beautify JS family (plain js only; ts/tsx/jsx go through prettier).
-const JSBEAUTIFY_JS_LANGS: readonly CatalogLang[] = ['javascript'];
+// 'vue' for the three families below: its <script> blocks run through them.
+const JSBEAUTIFY_JS_LANGS: readonly CatalogLang[] = ['javascript', 'vue'];
 // Prettier stylistic options apply to the real-parser languages.
 //
 // Exported because the resolver needs the same answer to "can Prettier print
@@ -118,12 +119,18 @@ export const PRETTIER_LANGS: readonly CatalogLang[] = [
   'typescript',
   'typescriptreact',
   'javascriptreact',
-  'javascript'
+  'javascript',
+  'vue'
 ];
 // The languages that can hold JSX: TSX and JSX, plus a plain .js that turns out to
 // contain JSX (it is re-routed to Prettier). Plain 'typescript' is deliberately
 // absent: a .ts file cannot contain JSX, so a JSX-only option does nothing there.
-const JSX_LANGS: readonly CatalogLang[] = ['typescriptreact', 'javascriptreact', 'javascript'];
+const JSX_LANGS: readonly CatalogLang[] = [
+  'typescriptreact',
+  'javascriptreact',
+  'javascript',
+  'vue'
+];
 // The blank-line and empty-line options below are js-beautify options with no
 // Prettier and no jsonc-parser equivalent. Declaring them for 'all' made them
 // silently inert on json, jsonc, typescript, typescriptreact and javascriptreact
@@ -151,6 +158,19 @@ const NEWLINE_OPTION_SCOPE_NOTE =
  * source of truth and the CI sync test covers them too. The remainder are new.
  */
 export const OPTION_CATALOG: readonly OptionEntry[] = [
+  // --- Vue ------------------------------------------------------------------
+  {
+    settingKey: 'tidy.vue.formatScript',
+    engine: 'core',
+    engineKey: 'vueFormatScript',
+    type: 'boolean',
+    default: true,
+    languages: ['vue'],
+    scope: 'resource',
+    description:
+      'Format the <script> and <script setup> blocks of .vue files with the JavaScript and TypeScript engines. Turn it off to keep script blocks byte for byte. A script with a src attribute or an unsupported lang is always kept as it is.'
+  },
+
   // --- js-beautify: shared / core (the 5 already shipped) -------------------
   {
     settingKey: 'tidy.indent',

@@ -2180,7 +2180,7 @@ describe('providers/formattingProvider : the format seam, end to end', () => {
       '<script>\nexport default {name:"x"}\n</script>\n' +
       '<style>\n.a{color:red}\n</style>\n';
 
-    it('formats template and style in one whole-document edit, script untouched', async () => {
+    it('formats every block in one whole-document edit', async () => {
       const document = new FakeDocument('vue', SFC, '/w/App.vue');
 
       const edits = await formatDocument(document);
@@ -2188,7 +2188,7 @@ describe('providers/formattingProvider : the format seam, end to end', () => {
       assert.equal(edits.length, 1, 'one whole-document edit');
       assert.equal(edits[0].range.start.offset, 0);
       assert.equal(edits[0].range.end.offset, SFC.length);
-      assert.ok(edits[0].newText.includes('<script>\nexport default {name:"x"}\n</script>'));
+      assert.ok(edits[0].newText.includes('<script>\nexport default {\n  name: "x"\n}\n</script>'));
       assert.match(edits[0].newText, /\.a \{\n\s+color: red/);
       assert.equal(lastRecord(document).status, 'applied');
       assert.equal(lastRecord(document).engineId, 'vue-sfc');
@@ -2214,9 +2214,9 @@ describe('providers/formattingProvider : the format seam, end to end', () => {
       assert.equal(lastRecord(document).status, 'ignored-marker');
     });
 
-    it('a region marker is not applied and the notice says so without naming Prettier', async () => {
+    it('a region crossing a block is reported without naming Prettier', async () => {
       const source =
-        '<template>\n<!-- tidy-ignore-start -->\n<p   >x</p>\n<!-- tidy-ignore-end -->\n</template>\n';
+        '<!-- tidy-ignore-start -->\n<template>\n<!-- tidy-ignore-end -->\n<p   >x</p>\n</template>\n';
       const document = new FakeDocument('vue', source, '/w/Region.vue');
 
       await formatDocument(document);

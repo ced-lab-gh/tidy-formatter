@@ -11,6 +11,7 @@ import type { Node } from '@babel/types';
 // load. Type-only imports above are erased at compile time.
 import { requireGuardJsChunk } from '../chunks/loader';
 import type { Engine, FormatRequest, LangId } from '../types';
+import { preserveDirectives } from './directives';
 import { JsBeautifyEngine } from './jsbeautify';
 import { mayContainJsx } from './jsxScan';
 import { PrettierEngine } from './prettier';
@@ -21,7 +22,7 @@ import { VueSfcEngine } from './vueSfc';
 // each engine's format() call (see SPEC §5 "moteurs lazy-loadés").
 const jsBeautifyEngine = new JsBeautifyEngine();
 const prettierEngine = new PrettierEngine();
-const vueSfcEngine = new VueSfcEngine();
+const vueSfcEngine = new VueSfcEngine(dispatchFormat);
 
 // SPEC §4 matrix: these languages always go through the real-parser engine
 // because js-beautify provably corrupts JSX/TSX and generics.
@@ -185,7 +186,7 @@ export async function dispatchFormat(req: FormatRequest): Promise<string> {
 
   // Engine errors propagate to the caller (the provider layer), which converts
   // them into a safe abort. We never swallow them here.
-  return engine.format(req);
+  return preserveDirectives(req, engine.id, (next) => engine.format(next));
 }
 
 /**

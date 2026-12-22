@@ -296,14 +296,22 @@
             "type": "boolean",
             "default": true,
             "order": 11,
-            "description": "Enable Tidy as a formatting provider for Vue single-file components (v1 formats template and style blocks; script blocks are kept verbatim).",
-            "markdownDescription": "Enable Tidy as a formatting provider for Vue single-file components (v1 formats template and style blocks; script blocks are kept verbatim).\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
+            "description": "Enable Tidy as a formatting provider for Vue single-file components (template, style and script blocks).",
+            "markdownDescription": "Enable Tidy as a formatting provider for Vue single-file components (template, style and script blocks).\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
+          },
+          "tidy.vue.formatScript": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "order": 12,
+            "description": "Format the <script> and <script setup> blocks of .vue files with the JavaScript and TypeScript engines. Turn it off to keep script blocks byte for byte. A script with a src attribute or an unsupported lang is always kept as it is.",
+            "markdownDescription": "Format the <script> and <script setup> blocks of .vue files with the JavaScript and TypeScript engines. Turn it off to keep script blocks byte for byte. A script with a src attribute or an unsupported lang is always kept as it is.\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
           },
           "tidy.maxFileSizeKB": {
             "type": "integer",
             "default": 5120,
             "minimum": 0,
-            "order": 12,
+            "order": 13,
             "description": "Skip formatting (with a notification) for documents larger than this size in KB. 0 disables the size guard. For JSON and JSONC documents, tidy.json.maxFileSizeKB takes precedence over this value.",
             "markdownDescription": "Skip formatting (with a notification) for documents larger than this size in KB. 0 disables the size guard. For JSON and JSONC documents, tidy.json.maxFileSizeKB takes precedence over this value.\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
           },
@@ -311,7 +319,7 @@
             "type": "integer",
             "default": 10240,
             "minimum": 0,
-            "order": 13,
+            "order": 14,
             "description": "Size cap in KB for JSON and JSONC documents only, taking precedence over tidy.maxFileSizeKB for these two languages. JSON gets a higher default because Tidy formats it on a fast linear path and verifies it with a cheap value-equality check, so large files such as package-lock.json format instead of being skipped. 0 disables the cap for JSON/JSONC. When this setting is unset, an explicitly configured tidy.maxFileSizeKB still applies to JSON.",
             "markdownDescription": "Size cap in KB for JSON and JSONC documents only, taking precedence over tidy.maxFileSizeKB for these two languages. JSON gets a higher default because Tidy formats it on a fast linear path and verifies it with a cheap value-equality check, so large files such as package-lock.json format instead of being skipped. 0 disables the cap for JSON/JSONC. When this setting is unset, an explicitly configured tidy.maxFileSizeKB still applies to JSON.\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
           }
@@ -806,8 +814,8 @@
             "default": true,
             "scope": "resource",
             "order": 2,
-            "description": "Read the project's Prettier config (.prettierrc, .prettierrc.json/.json5/.yaml/.yml/.toml, or the \"prettier\" key in package.json) as a data-only layer for the files Prettier prints (TypeScript, TSX, JSX, and a plain .js file that turns out to contain JSX), layered between .editorconfig and .soukformatrc. Only AST-safe stylistic keys are honoured; .prettierrc.js and other code-based configs are never executed. Always ignored in Restricted Mode.",
-            "markdownDescription": "Read the project's Prettier config (.prettierrc, .prettierrc.json/.json5/.yaml/.yml/.toml, or the \"prettier\" key in package.json) as a data-only layer for the files Prettier prints (TypeScript, TSX, JSX, and a plain .js file that turns out to contain JSX), layered between .editorconfig and .soukformatrc. Only AST-safe stylistic keys are honoured; .prettierrc.js and other code-based configs are never executed. Always ignored in Restricted Mode.\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
+            "description": "Read the project's Prettier config (.prettierrc, .prettierrc.json/.json5/.yaml/.yml/.toml, or the \"prettier\" key in package.json) as a data-only layer for the files Prettier prints (TypeScript, TSX, JSX, and a plain .js file that turns out to contain JSX, and the scripts of a .vue file), layered between .editorconfig and .soukformatrc. Only AST-safe stylistic keys are honoured; .prettierrc.js and other code-based configs are never executed. Always ignored in Restricted Mode.",
+            "markdownDescription": "Read the project's Prettier config (.prettierrc, .prettierrc.json/.json5/.yaml/.yml/.toml, or the \"prettier\" key in package.json) as a data-only layer for the files Prettier prints (TypeScript, TSX, JSX, and a plain .js file that turns out to contain JSX, and the scripts of a .vue file), layered between .editorconfig and .soukformatrc. Only AST-safe stylistic keys are honoured; .prettierrc.js and other code-based configs are never executed. Always ignored in Restricted Mode.\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
           },
           "tidy.soukformatrc": {
             "type": "boolean",

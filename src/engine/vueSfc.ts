@@ -1,10 +1,11 @@
-// Vue SFC engine (ADD-15, v1): "template and style under guard, script verbatim".
+// Vue SFC engine (ADD-15): every block under guard.
 //
-// Formats the <template> block with js-beautify html and every <style> block
-// with the matching CSS-family engine (js-beautify css, with the ADD-01
-// Prettier postcss fallback), while every <script> block, custom block, and
-// the text between blocks is restored byte-for-byte through the hardened
-// mask/restore splice (src/ignore/mask.ts).
+// Formats the <template> block with js-beautify html, every <style> block with
+// the matching CSS-family engine (js-beautify css, with the ADD-01 Prettier
+// postcss fallback) and every <script> block with the engine a .js / .ts file
+// would use (v1.1, tidy.vue.formatScript). Custom blocks and the text between
+// blocks are restored byte-for-byte through the hardened mask/restore splice
+// (src/ignore/mask.ts), which also serves tidy-ignore regions inside a block.
 //
 // SAFETY: this engine performs per-block PRE-checks (vueSfcEqual /
 // cssTreeEqual) only to DEGRADE a mangled block to verbatim instead of aborting
@@ -29,10 +30,12 @@ import type { Engine, FormatRequest, LangId, ResolvedOptions } from '../types';
 import { JsBeautifyEngine } from './jsbeautify';
 import { PrettierEngine } from './prettier';
 import { applyMask, restoreMask, type Restoration } from '../ignore/mask';
-import type { ProtectedRange } from '../ignore/markers';
+import { scanMarkers, type ProtectedRange } from '../ignore/markers';
 import { cssTreeEqual, vueSfcEqual } from '../safety/guard';
 import {
   isSupportedTemplateBlock,
+  keepsWholeBlock,
+  scriptLangFor,
   splitVueSfc,
   styleGuardLangFor,
   type VueBlock,
@@ -91,7 +94,7 @@ function blockNewline(
  * Whether v1 can format EVERY block of this SFC. One unsupported template or
  * style language makes the whole file a clean no-op ("no-op propre"): we do
  * not half-format a file whose main body we cannot verify. Script and custom
- * blocks are always acceptable because they stay verbatim.
+ * blocks are always acceptable: an unknown one stays verbatim.
  */
 function allBlocksSupported(split: VueSfcSplit): boolean {
   return split.blocks.every((block) => {
@@ -125,10 +128,10 @@ function cssTreeEqualSafe(
 }
 
 /**
- * Same, for a template block: the whole `<template>` outer text goes through
- * the guard's SFC comparison, so the pre-check IS the Vue-compiled comparison.
+ * Same, for a template or script block: the whole outer text goes through the
+ * guard's SFC comparison, so the pre-check IS the global guard's comparison.
  */
-function templateEqualSafe(input: string, output: string): boolean {
+function blockEqualSafe(input: string, output: string): boolean {
   try {
     return vueSfcEqual(input, output).equivalent;
   } catch (error: unknown) {
@@ -163,6 +166,58 @@ async function tryEngine(
     }
     return undefined;
   }
+}
+
+const PRETTIER_SCRIPT_LANGS: ReadonlySet<LangId> = new Set<LangId>([
+  'typescript',
+  'typescriptreact',
+  'javascriptreact'
+]);
+
+/**
+ * Run `format` with the block's tidy-ignore spans masked, and put them back
+ * verbatim. A marker at the head of the text ignores the whole block. Undefined
+ * means: keep the block as it is.
+ */
+async function withRegions(
+  text: string,
+  lang: LangId,
+  format: (code: string) => Promise<string | undefined>
+): Promise<string | undefined> {
+  const scan = scanMarkers(text, lang);
+  if (scan.ignoreFile) {
+    return undefined;
+  }
+  // TS / JSX are printed by Prettier, which reads its own node markers: only
+  // regions are masked there, and a tidy-ignore node keeps the whole block.
+  const prettierOnly = PRETTIER_SCRIPT_LANGS.has(lang);
+  if (
+    prettierOnly &&
+    scan.protectedRanges.some(
+      (range) => range.kind === 'node' && text.slice(range.start, range.end).includes('tidy-ignore')
+    )
+  ) {
+    return undefined;
+  }
+  const ranges = scan.protectedRanges.filter((range) => !prettierOnly || range.kind === 'region');
+  if (ranges.length === 0) {
+    return format(text);
+  }
+  const masked = applyMask(text, ranges);
+  if (masked === undefined) {
+    return undefined;
+  }
+  const formatted = await format(masked.masked);
+  return formatted === undefined ? undefined : restoreMask(formatted, masked.restorations);
+}
+
+/**
+ * The prettier options of a .vue file are for its scripts: the template and
+ * style blocks are printed exactly as without them.
+ */
+function withoutPrettierOptions(options: ResolvedOptions): ResolvedOptions {
+  const { prettier: _scriptOnly, ...engineOptions } = options.engineOptions;
+  return { ...options, engineOptions };
 }
 
 /**
@@ -206,18 +261,16 @@ async function formatTemplateBlock(
   options: ResolvedOptions
 ): Promise<string | undefined> {
   const outer = source.slice(block.outerStart, block.outerEnd);
-  const formatted = await tryEngine(jsBeautifyEngine, 'html', outer, options);
-  if (formatted === undefined) {
-    return undefined;
-  }
-  const candidate = formatted.replace(TRAILING_NEWLINES, '');
-  if (candidate === outer) {
+  const candidate = await withRegions(outer, 'html', async (code) =>
+    (await tryEngine(jsBeautifyEngine, 'html', code, options))?.replace(TRAILING_NEWLINES, '')
+  );
+  if (candidate === undefined || candidate === outer) {
     return undefined;
   }
   // Pre-check with the same comparison the global guard will run, so a mangled
   // template degrades to verbatim (styles still format) instead of aborting
   // the whole file at the provider's guard.
-  if (!templateEqualSafe(outer, candidate)) {
+  if (!blockEqualSafe(outer, candidate)) {
     return undefined;
   }
   return candidate;
@@ -240,10 +293,23 @@ async function formatStyleBlock(
   if (cssLang === undefined) {
     return undefined; // unreachable behind allBlocksSupported; defensive.
   }
-  const body = await formatCssBody(cssLang, inner, options);
+  const body = await withRegions(inner, cssLang, (code) =>
+    formatCssBody(cssLang, code, options)
+  );
   if (body === undefined || body === '') {
     return undefined;
   }
+  return rebuildBlock(source, block, inner, body, options);
+}
+
+/** startTag + NL + body + NL + endTag, or undefined when nothing changes. */
+function rebuildBlock(
+  source: string,
+  block: VueBlock,
+  inner: string,
+  body: string,
+  options: ResolvedOptions
+): string | undefined {
   const newline = blockNewline(options, inner, source);
   const startTagRaw = source.slice(block.outerStart, block.innerStart);
   const endTagRaw = source.slice(block.innerEnd, block.outerEnd);
@@ -254,26 +320,69 @@ async function formatStyleBlock(
 }
 
 /**
+ * Format a script body as the .js / .ts / .jsx / .tsx file it holds, in column 0.
+ * Never reindented by hand (multiline template literals). The block stays
+ * verbatim when the engine fails or the guard would refuse the result.
+ */
+async function formatScriptBlock(
+  source: string,
+  block: VueBlock,
+  inner: string,
+  options: ResolvedOptions,
+  dispatch: Dispatch
+): Promise<string | undefined> {
+  const languageId = scriptLangFor(block);
+  if (languageId === undefined || options.engineOptions.vueFormatScript === false) {
+    return undefined;
+  }
+  const body = await withRegions(inner.replace(LEADING_BLANKS, ''), languageId, async (code) => {
+    try {
+      const formatted = await dispatch({ languageId, code, options: blockOptions(options) });
+      return formatted.trim();
+    } catch (error: unknown) {
+      if (isChunkLoadError(error)) {
+        throw error;
+      }
+      return undefined;
+    }
+  });
+  if (body === undefined || body === '') {
+    return undefined;
+  }
+  const replacement = rebuildBlock(source, block, inner, body, options);
+  if (replacement === undefined) {
+    return undefined;
+  }
+  const outer = source.slice(block.outerStart, block.outerEnd);
+  return blockEqualSafe(outer, replacement) ? replacement : undefined;
+}
+
+/**
  * Compute the replacement outer text for one block, or undefined to keep it
- * verbatim. Script blocks and custom blocks are ALWAYS undefined: that is the
- * v1 contract, enforced again by the guard (byte-identical body required).
+ * verbatim. Custom blocks are ALWAYS undefined, enforced again by the guard
+ * (byte-identical body required).
  */
 async function formatBlock(
   source: string,
   block: VueBlock,
-  options: ResolvedOptions
+  options: ResolvedOptions,
+  dispatch: Dispatch | undefined
 ): Promise<string | undefined> {
-  if (block.kind === 'script' || block.kind === 'custom') {
+  if (block.kind === 'custom') {
     return undefined;
   }
   const inner = source.slice(block.innerStart, block.innerEnd);
   if (inner.trim() === '') {
     return undefined; // empty or src-only block: nothing to format.
   }
-  if (block.kind === 'template') {
-    return formatTemplateBlock(source, block, options);
+  if (block.kind === 'script') {
+    return dispatch && formatScriptBlock(source, block, inner, options, dispatch);
   }
-  return formatStyleBlock(source, block, inner, options);
+  const layout = withoutPrettierOptions(options);
+  if (block.kind === 'template') {
+    return formatTemplateBlock(source, block, layout);
+  }
+  return formatStyleBlock(source, block, inner, layout);
 }
 
 /**
@@ -307,8 +416,14 @@ function reassemble(
   return restoreMask(masked.masked, restorations);
 }
 
+/** dispatchFormat, injected by the dispatcher (no import cycle). */
+type Dispatch = (req: FormatRequest) => Promise<string>;
+
 export class VueSfcEngine implements Engine {
   public readonly id = 'vue-sfc';
+
+  /** Without a dispatcher, scripts stay verbatim. */
+  public constructor(private readonly dispatch?: Dispatch) {}
 
   public supports(lang: LangId): boolean {
     return lang === 'vue';
@@ -330,9 +445,14 @@ export class VueSfcEngine implements Engine {
       return req.code; // pug template, stylus style, ...: clean whole-file no-op.
     }
 
+    // A block wholly inside a tidy-ignore region of the file is not touched.
+    const ignored = scanMarkers(req.code, 'vue').protectedRanges;
     const replacements: Array<string | undefined> = [];
     for (const block of split.blocks) {
-      replacements.push(await formatBlock(req.code, block, req.options));
+      const wrapped = ignored.some((range) => keepsWholeBlock(range, block));
+      replacements.push(
+        wrapped ? undefined : await formatBlock(req.code, block, req.options, this.dispatch)
+      );
     }
     if (replacements.every((replacement) => replacement === undefined)) {
       return req.code;

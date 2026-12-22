@@ -500,10 +500,12 @@ describe('README : the option-surface claim is a count, not a boast', () => {
 
   it('the numbers in the README are the numbers in the catalogue', () => {
     const prettier = OPTION_CATALOG.filter((e) => e.engine === 'prettier');
-    const beautify = OPTION_CATALOG.filter((e) => e.engine !== 'prettier');
+    // tidy.vue.formatScript is a switch, not a style setting: not counted.
+    const style = OPTION_CATALOG.filter((e) => e.settingKey !== 'tidy.vue.formatScript');
+    const beautify = style.filter((e) => e.engine !== 'prettier');
     assert.equal(beautify.length, 25, 'README says 25 js-beautify options');
     assert.equal(prettier.length, 10, 'README says 10 Prettier options');
-    assert.equal(OPTION_CATALOG.length, 35, 'README says 35 style settings');
+    assert.equal(style.length, 35, 'README says 35 style settings');
     assert.ok(/\*\*25\*\* js-beautify options/.test(README));
     assert.ok(/\*\*10\*\* AST-safe Prettier stylistic options/.test(README));
     assert.ok(/35 style settings in all/.test(README));
@@ -578,6 +580,9 @@ describe('README : the per-language override claim names the real exceptions', (
   it('every catalogue (style) option really is language-overridable', () => {
     const props = manifestProperties();
     for (const entry of OPTION_CATALOG) {
+      if (entry.settingKey === 'tidy.vue.formatScript') {
+        continue; // a resource-scoped switch, not a style option
+      }
       assert.equal(
         entry.scope,
         'language-overridable',
@@ -2526,7 +2531,9 @@ describe('CHANGELOG : the 0.3.0 settings count is the count that shipped', () =>
     // 1.1.0: the additive inline list of the HTML printer.
     'tidy.inline_elements',
     // 1.1.0: the native .jsbeautifyrc layer.
-    'tidy.jsbeautifyrc'
+    'tidy.jsbeautifyrc',
+    // 1.1.0: script blocks of .vue files.
+    'tidy.vue.formatScript'
   ];
 
   it('the manifest declares 55 settings today', () => {
@@ -2576,7 +2583,8 @@ describe('CHANGELOG : the 0.3.0 settings count is the count that shipped', () =>
   it('the 0.5.0 entry names the six new settings and the new command', () => {
     const start = CHANGELOG.indexOf('## [0.5.0]');
     const entry = CHANGELOG.slice(start, CHANGELOG.indexOf('## [0.4.3]'));
-    // The last two keys shipped in 1.0.0 and 1.1.0, not 0.5.0.
+    // The last two keys shipped in 1.0.0 and 1.1.0, not 0.5.0.,
+    // The two Vue keys shipped after 0.5.0.
     for (const key of ADDED_AFTER_030.slice(1, -2)) {
       assert.ok(entry.includes('`' + key + '`'), `0.5.0 must name ${key}`);
     }

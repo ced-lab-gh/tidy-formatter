@@ -1,0 +1,50 @@
+[
+ {
+  "input": "<template>\n<div   class=\"card\"    v-if=\"visible\"  :title=\"label\"  @click=\"onClick\">\n<span>{{ count }}</span>\n</div>\n</template>\n\n<script setup lang=\"ts\">\nconst count = props?.count ?? 0;\nfunction onClick(){emit(\"pick\",count)}\n</script>\n\n<style scoped>\n.card{color:red;background:#fff}\n</style>\n",
+  "output": "<template>\n  <div class=\"card\" v-if=\"visible\" :title=\"label\" @click=\"onClick\">\n    <span>{{ count }}</span>\n  </div>\n</template>\n\n<script setup lang=\"ts\">\nconst count = props?.count ?? 0;\nfunction onClick(){emit(\"pick\",count)}\n</script>\n\n<style scoped>\n.card {\n  color: red;\n  background: #fff\n}\n</style>\n"
+ },
+ {
+  "input": "<template>\n<p    class=\"a\">x</p>\n</template>\n<style>\n.a{color:red}\n</style>\n<style lang=\"scss\">\n.card{ .title{ color : red ; } }\n</style>\n",
+  "output": "<template>\n  <p class=\"a\">x</p>\n</template>\n<style>\n.a {\n  color: red\n}\n</style>\n<style lang=\"scss\">\n.card {\n  .title {\n    color: red;\n  }\n}\n</style>\n"
+ },
+ {
+  "input": "<!-- app root component -->\n<template>\n<b   >x</b>\n</template>\n\n<!-- styles below -->\n\n<style>\n.b{color:blue}\n</style>\n",
+  "output": "<!-- app root component -->\n<template>\n  <b>x</b>\n</template>\n\n<!-- styles below -->\n\n<style>\n.b {\n  color: blue\n}\n</style>\n"
+ },
+ {
+  "input": "<docs>\n  ##   Usage\n  keep     this   spacing\n</docs>\n<template>\n<i    >y</i>\n</template>\n",
+  "output": "<docs>\n  ##   Usage\n  keep     this   spacing\n</docs>\n<template>\n  <i>y</i>\n</template>\n"
+ },
+ {
+  "input": "<template lang=\"pug\">\ndiv.card\n  span hello\n</template>\n<style>\n.a{color:red}\n</style>\n",
+  "output": "<template lang=\"pug\">\ndiv.card\n  span hello\n</template>\n<style>\n.a{color:red}\n</style>\n"
+ },
+ {
+  "input": "<template>\n<p   >x</p>\n</template>\n<style lang=\"stylus\">\n.a\n  color red\n</style>\n",
+  "output": "<template>\n<p   >x</p>\n</template>\n<style lang=\"stylus\">\n.a\n  color red\n</style>\n"
+ },
+ {
+  "input": "<template>\n<p   >x</p>\n</template>\n<style lang=\"__proto__\">\n.a{color:red}\n</style>\n",
+  "output": "<template>\n<p   >x</p>\n</template>\n<style lang=\"__proto__\">\n.a{color:red}\n</style>\n"
+ },
+ {
+  "input": "<template>\n<div>x</div>\n",
+  "output": "<template>\n<div>x</div>\n"
+ },
+ {
+  "input": "<template/>\n<style>.a{color:red}</style>\n",
+  "output": "<template/>\n<style>.a{color:red}</style>\n"
+ },
+ {
+  "input": "<template>\n<p>__TIDY_IGNORE_PLACEHOLDER_0__</p>\n</template>\n<style>\n.a{color:red}\n</style>\n",
+  "output": "<template>\n<p>__TIDY_IGNORE_PLACEHOLDER_0__</p>\n</template>\n<style>\n.a{color:red}\n</style>\n"
+ },
+ {
+  "input": "<template>\n<p   >x</p>\n</template>\n<script setup lang=\"ts\">\n  const a:number=1\n</script>\n<style>\n.a{color:red}\n</style>\n",
+  "output": "<template>\n  <p>x</p>\n</template>\n<script setup lang=\"ts\">\n  const a:number=1\n</script>\n<style>\n.a {\n  color: red\n}\n</style>\n"
+ },
+ {
+  "input": "<template>\r\n<div><p   >x</p></div>\r\n</template>\r\n<script>\r\nexport default {data(){return {a:1}}}\r\n</script>\r\n<style lang=\"scss\">\r\n.a{.b{color:red}}\r\n</style>\r\n",
+  "output": "<template>\r\n  <div>\r\n    <p>x</p>\r\n  </div>\r\n</template>\r\n<script>\r\nexport default {data(){return {a:1}}}\r\n</script>\r\n<style lang=\"scss\">\r\n.a {\r\n  .b {\r\n    color: red\r\n  }\r\n}\r\n</style>\r\n"
+ }
+]

@@ -44,7 +44,7 @@ describe('VUE integration : SFC formatting in a real VS Code host (ADD-15)', fun
     await activateExtension();
   });
 
-  it('(a) formats template and style, keeps the script block byte-identical', async () => {
+  it('(a) formats template, style and script blocks', async () => {
     const document = await openVueDocument(VUE_BASIC);
     const edits = await formatEdits(document);
     assert.ok(edits && edits.length > 0, 'the vue provider must return edits');
@@ -52,11 +52,8 @@ describe('VUE integration : SFC formatting in a real VS Code host (ADD-15)', fun
     const formatted = document.getText();
     assert.notEqual(formatted, VUE_BASIC, 'the document must actually change');
     assert.ok(
-      formatted.includes(
-        '<script setup lang="ts">\nconst count = props?.count ?? 0;\n' +
-          'function onClick(){emit("pick",count)}\n</script>'
-      ),
-      'the whole script block must survive byte-for-byte'
+      formatted.includes('function onClick() {\n'),
+      'the script block is formatted'
     );
     // Host-level idempotence: a second format is a no-op.
     const again = await formatEdits(document);
