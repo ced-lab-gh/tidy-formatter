@@ -361,6 +361,14 @@ describe('BATCH integration : several files in a real VS Code host', function ()
         assert.deepEqual(lines, ['ignored-by-git.css', 'in.css'], scope);
         await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
       }
+      // A file picked by name is taken even where a folder walk would skip it.
+      shown = [];
+      answer = () => undefined;
+      await runOn('check', path.join(root, 'vendor', 'v.css'));
+      assert.equal(
+        shown[0].message,
+        'Tidy check: 1 file needs formatting, 0 are clean, 0 skipped, 0 refused.'
+      );
     } finally {
       await search.update('exclude', undefined, vscode.ConfigurationTarget.Workspace);
       await files.update('exclude', undefined, vscode.ConfigurationTarget.Workspace);
