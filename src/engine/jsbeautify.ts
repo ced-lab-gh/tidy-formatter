@@ -25,7 +25,7 @@ import { htmlPreformattedTags } from '../safety/htmlPreformatted';
 import { sanitizeTagList } from '../config/tagList';
 import { formatJson } from './jsonFormatter';
 import { postProcess } from './postProcess';
-import { splitSliceEdges } from './sliceEdges';
+import { indentWidth, splitSliceEdges } from './sliceEdges';
 
 const SUPPORTED: ReadonlySet<LangId> = new Set<LangId>([
   'css',
@@ -389,14 +389,21 @@ function familyFor(lang: LangId): Family {
  * js-beautify itself throws on malformed input; we let that propagate so the
  * caller (and the safety Guard) can abort instead of applying a bad edit.
  */
-function runBeautifier(family: Family, source: string, resolved: ResolvedOptions): string {
+function runBeautifier(
+  family: Family,
+  source: string,
+  resolved: ResolvedOptions,
+  indentLevel = 0
+): string {
+  // Set for a selection inside an indented block only (see FormatRequest.baseIndent).
+  const base = indentLevel > 0 ? { indent_level: indentLevel } : {};
   switch (family) {
     case 'css':
-      return cssBeautify(source, mapCssOptions(resolved));
+      return cssBeautify(source, { ...mapCssOptions(resolved), ...base });
     case 'html':
-      return htmlBeautify(source, mapHtmlOptions(resolved));
+      return htmlBeautify(source, { ...mapHtmlOptions(resolved), ...base });
     case 'js':
-      return jsBeautify(source, mapJsOptions(resolved));
+      return jsBeautify(source, { ...mapJsOptions(resolved), ...base });
     case 'json':
       // Fast, comment-preserving JSON/JSONC path (jsonc-parser). Idempotent in a
       // single pass, so no fixed-point loop is needed for this family.
@@ -457,7 +464,11 @@ export class JsBeautifyEngine implements Engine {
     // Every family is idempotent in a single pass: css/html/js via js-beautify,
     // json/jsonc via jsonc-parser (which is stable for the inline-comment case
     // that previously made js-beautify drift, BUG-JSONC-INLINE-COMMENT).
-    const beautify = (source: string): string => runBeautifier(family, source, req.options);
+    const level = Math.round(
+      indentWidth(req.baseIndent ?? '', req.options.tabSize) / req.options.tabSize
+    );
+    const beautify = (source: string): string =>
+      runBeautifier(family, source, req.options, req.range ? level : 0);
 
     // Whole-document path: beautify everything, then post-process.
     if (!req.range) {

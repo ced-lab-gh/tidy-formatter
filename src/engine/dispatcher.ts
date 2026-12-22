@@ -173,7 +173,8 @@ function containsJsx(code: string): boolean {
  * JS) and return the engine's output. Throws on engine error.
  */
 export async function dispatchFormat(req: FormatRequest): Promise<string> {
-  const engine = resolveEngine(req.languageId, req.code);
+  // A selection routes like its document, so both formats use one printer.
+  const engine = resolveEngine(req.languageId, req.routingSource ?? req.code);
 
   // Defensive: the resolved engine must actually support the language. This
   // guards against future routing changes silently producing wrong output.

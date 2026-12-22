@@ -132,6 +132,11 @@ export interface EdgeRule {
   readonly protectedSpans?: readonly ProtectedSpan[];
 }
 
+/** Columns taken by a run of blanks, a tab counting for `tabSize`. */
+export function indentWidth(indent: string, tabSize: number): number {
+  return Array.from(indent).reduce((width, c) => width + (c === '\t' ? tabSize : 1), 0);
+}
+
 /** Shared empty list, so the ordinary "nothing protected" call allocates none. */
 const NO_PROTECTED_SPANS: readonly ProtectedSpan[] = [];
 

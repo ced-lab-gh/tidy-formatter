@@ -24,7 +24,11 @@ import {
   engineTextFor,
   type EngineMask
 } from '../engine/maskPlan';
-import { JS_BEAUTIFY_ENGINE_ID, reportedEngineIdFor } from '../engine/jsbeautify';
+import {
+  JS_BEAUTIFY_ENGINE_ID,
+  JSON_ENGINE_ID,
+  reportedEngineIdFor
+} from '../engine/jsbeautify';
 import { cutsThroughMarkup, withSliceEdges } from '../engine/sliceEdges';
 import {
   checkSelectionAgainstPrettierIgnore,
@@ -35,6 +39,7 @@ import {
 import { resolveDocumentIgnore } from '../ignore/ignoreGate';
 import { ignoreRecordDetail } from '../ignore/soukformatignore';
 import type { FormatStatus, FormatScope } from '../diagnostics/lastFormat';
+import { baseIndentOf, reindent } from './baseIndent';
 
 /**
  * Reason recorded for that abort. A CONSTANT, because both the status mapping
@@ -67,6 +72,12 @@ export const IGNORE_UNCHECKED_NOTICE =
 
 /** The id the dispatcher reports for the Prettier engine (PrettierEngine.id). */
 const PRETTIER_ENGINE_ID = 'prettier';
+
+/** What a selection needs to know about the document around it. */
+interface SelectionFrame {
+  readonly documentText: string;
+  readonly baseIndent: string;
+}
 
 /** Above this size a format takes long enough to be announced first. */
 export const LONG_FORMAT_BYTES = 256 * 1024;
@@ -355,12 +366,13 @@ async function runFormat(
   scope: FormatScope,
   token: vscode.CancellationToken,
   guardContext: GuardContext,
-  mask?: EngineMask
+  mask?: EngineMask,
+  frame?: SelectionFrame
 ): Promise<FormatOutcome> {
-  // The engine routes on the text it is handed, so the reported name is derived
-  // from that same text and never from the language alone.
+  // The reported name is derived from the very text the dispatcher routes on
+  // (the whole document for a selection), never from the language alone.
   const engineText = engineTextFor(input, mask);
-  const engineId = reportedEngineId(languageId, engineText);
+  const engineId = reportedEngineId(languageId, frame?.documentText ?? engineText);
 
   if (token.isCancellationRequested) {
     return { applied: false, aborted: true, reason: 'cancelled', engineId };
@@ -373,7 +385,9 @@ async function runFormat(
     languageId,
     code: engineText,
     options,
-    range
+    range,
+    routingSource: frame?.documentText,
+    baseIndent: frame?.baseIndent
   };
 
   let rawOutput: string;
@@ -390,6 +404,12 @@ async function runFormat(
 
   if (token.isCancellationRequested) {
     return { applied: false, aborted: true, reason: 'cancelled', engineId };
+  }
+
+  // These two printers start a selection at column 0 (js-beautify is given an
+  // indent level instead). Before the restore, so protected bytes never move.
+  if (frame && (engineId === PRETTIER_ENGINE_ID || engineId === JSON_ENGINE_ID)) {
+    rawOutput = reindent(languageId, rawOutput, frame.baseIndent);
   }
 
   // Restore protected spans verbatim (template islands first, then ignore
@@ -467,7 +487,8 @@ async function runFormat(
       scope,
       token,
       guardContext,
-      mask
+      mask,
+      frame
     );
     if (fallback) {
       return fallback;
@@ -509,7 +530,8 @@ async function tryCssFallback(
   scope: FormatScope,
   token: vscode.CancellationToken,
   guardContext: GuardContext,
-  mask?: EngineMask
+  mask?: EngineMask,
+  frame?: SelectionFrame
 ): Promise<FormatOutcome | undefined> {
   if (!CSS_FALLBACK_LANGS.has(languageId)) {
     return undefined;
@@ -531,10 +553,14 @@ async function tryCssFallback(
       languageId,
       code: engineTextFor(input, mask),
       options,
-      range: scope === 'selection' ? engineSpanFor(input, mask) : undefined
+      range: scope === 'selection' ? engineSpanFor(input, mask) : undefined,
+      baseIndent: frame?.baseIndent
     });
   } catch {
     return undefined;
+  }
+  if (frame) {
+    rawOutput = reindent(languageId, rawOutput, frame.baseIndent);
   }
 
   if (token.isCancellationRequested) {
@@ -785,6 +811,17 @@ export async function computeFormat(
   const endOffset = range ? document.offsetAt(range.end) : fullText.length;
   const input = range ? document.getText(range) : fullText;
 
+  // A one-line selection has no line ending of its own for the printer to keep,
+  // and the lines it is about to gain must end like the document's.
+  if (
+    range !== undefined &&
+    options.endOfLine === undefined &&
+    !/[\r\n]/.test(input) &&
+    fullText.includes('\r\n')
+  ) {
+    options = { ...options, endOfLine: 'crlf' };
+  }
+
   // A selection whose boundary lands INSIDE A TAG is not a formattable unit, so
   // Tidy declines it here, before any engine or mask work, with zero edits and a
   // sentence that says which selection to make instead. Deliberate where it used
@@ -877,7 +914,13 @@ export async function computeFormat(
     scope,
     token,
     guardContext,
-    plan.mask
+    plan.mask,
+    range === undefined
+      ? undefined
+      : {
+          documentText: fullText,
+          baseIndent: baseIndentOf(fullText, startOffset, endOffset)
+        }
   );
 
   if (token.isCancellationRequested) {

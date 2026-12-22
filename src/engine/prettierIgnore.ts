@@ -318,7 +318,7 @@ function startOfNode(node: AstNode): number {
 }
 
 /** Parse the document for the language, or undefined when it does not parse. */
-function parseDocument(
+export function parseDocument(
   languageId: LangId,
   text: string
 ): { program: AstNode; comments: AstComment[] } | undefined {
