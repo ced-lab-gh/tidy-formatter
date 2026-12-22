@@ -173,6 +173,11 @@ const STRUCTURAL_IGNORE_KEYS = new Set<string>([
 interface ParsedJs {
   program: unknown;
   comments: string[];
+  /**
+   * The line directives of the source (see `readLineDirectives`). [] when it has
+   * none, null when what they govern cannot be told.
+   */
+  directives: readonly LineDirective[] | null;
 }
 
 /**
@@ -188,7 +193,11 @@ interface ParsedJs {
  */
 function parseJs(code: string, plugins: BabelPlugins): ParsedJs {
   const { parse: babelParse } = requireGuardJsChunk();
+  // Tokens only for a source that mentions a directive: they are quadratic.
+  const hinted = LINE_DIRECTIVE_HINT.test(code);
+  const tokens = hinted && tokensAffordable(code);
   const file = babelParse(code, {
+    tokens,
     sourceType: 'unambiguous',
     allowReturnOutsideFunction: true,
     allowImportExportEverywhere: true,
@@ -199,7 +208,10 @@ function parseJs(code: string, plugins: BabelPlugins): ParsedJs {
     program: file.program,
     comments: (file.comments ?? [])
       .map((comment) => comment.value.replace(/\s+/g, ' ').trim())
-      .sort()
+      .sort(),
+    directives: hinted
+      ? readLineDirectives(code, file.comments ?? [], tokens ? file.tokens : null)
+      : []
   };
 }
 
@@ -593,6 +605,203 @@ function jsxBoundaryFingerprint(program: unknown, code: string): string {
  */
 export function jsxBoundaryFingerprintOfSource(code: string, lang?: LangId): string {
   return jsxBoundaryFingerprint(parseJs(code, babelPluginsFor(lang)).program, code);
+}
+
+// --- line directives (B3) ----------------------------------------------------
+
+/**
+ * A comment that governs ONE line: `@ts-expect-error`, `@ts-ignore`,
+ * `eslint-disable-next-line` (a line after it) or `eslint-disable-line` (its
+ * own). A reflow keeps the comment and the AST, yet may move the code away.
+ */
+export interface LineDirective {
+  /** The comment text, whitespace collapsed. */
+  readonly text: string;
+  /**
+   * The tokens of the governed line, so quotes and spacing stay free. A trailing
+   * comma or semicolon is left out: it holds nothing a diagnostic points at.
+   */
+  readonly governed: string;
+  /** Span of the comment in the source. */
+  readonly start: number;
+  readonly end: number;
+  /** 0-based index of the governed line. */
+  readonly line: number;
+  /** The governed line closes every bracket and template it opens. */
+  readonly balanced: boolean;
+}
+
+export const LINE_DIRECTIVE_HINT =
+  /@ts-expect-error|@ts-ignore|eslint-disable-next-line|eslint-disable-line/;
+const LINE_DIRECTIVE =
+  /^[\s*/]*(@ts-expect-error|@ts-ignore|eslint-disable-next-line(?=\s|$)|eslint-disable-line(?=\s|$))/;
+
+// Backticks and `#` times the source length: the shape of the cost of `tokens`.
+const TOKEN_WORK_LIMIT = 4e9;
+
+function tokensAffordable(code: string): boolean {
+  const heavy = code.split('`').length / 2 + code.split('#').length;
+  return heavy * code.length <= TOKEN_WORK_LIMIT;
+}
+
+interface RawComment {
+  readonly value: string;
+  readonly start?: number | null;
+  readonly end?: number | null;
+}
+
+interface RawToken {
+  readonly type: unknown;
+  readonly value?: unknown;
+  readonly start?: number | null;
+}
+
+interface CodeToken {
+  readonly label: string;
+  readonly key: string;
+  readonly start: number;
+}
+
+/** The code tokens of a parse, or null on a shape this code does not know. */
+function codeTokens(tokens: readonly RawToken[]): CodeToken[] | null {
+  const out: CodeToken[] = [];
+  for (const token of tokens) {
+    if (typeof token.type === 'string') {
+      continue; // babel lists comments among the tokens, typed by a plain string
+    }
+    const label = (token.type as { label?: unknown } | null | undefined)?.label;
+    if (typeof label !== 'string' || typeof token.start !== 'number') {
+      return null;
+    }
+    // A JSX text token is read the way the AST comparison reads it.
+    const value =
+      label === 'jsxText' && typeof token.value === 'string'
+        ? cleanJsxText(token.value)
+        : token.value;
+    if (label !== 'eof' && !(label === 'jsxText' && value === '')) {
+      out.push({ label, key: `${label} ${JSON.stringify(value)}`, start: token.start });
+    }
+  }
+  return out;
+}
+
+function lineStartsOf(code: string): number[] {
+  const starts = [0];
+  const terminator = new RegExp(`\r\n|[\n\r${String.fromCharCode(0x2028, 0x2029)}]`, 'g');
+  for (let match = terminator.exec(code); match !== null; match = terminator.exec(code)) {
+    starts.push(match.index + match[0].length);
+  }
+  return starts;
+}
+
+/** Index of the line holding `offset`. */
+function lineOf(starts: readonly number[], offset: number): number {
+  let low = 0;
+  let high = starts.length - 1;
+  while (low < high) {
+    const mid = (low + high + 1) >> 1;
+    if (starts[mid] <= offset) {
+      low = mid;
+    } else {
+      high = mid - 1;
+    }
+  }
+  return low;
+}
+
+function closesWhatItOpens(tokens: readonly CodeToken[]): boolean {
+  let depth = 0;
+  let backticks = 0;
+  for (const { label } of tokens) {
+    if (label === '`') {
+      backticks += 1;
+    } else if (/[([{]|\$\{/.test(label)) {
+      depth += 1;
+    } else if (/^\|?[)\]}]/.test(label)) {
+      depth -= 1;
+    }
+    if (depth < 0) {
+      return false;
+    }
+  }
+  return depth === 0 && backticks % 2 === 0;
+}
+
+function readLineDirectives(
+  code: string,
+  comments: readonly RawComment[],
+  rawTokens: readonly RawToken[] | null | undefined
+): LineDirective[] | null {
+  const found = comments.filter((comment) => LINE_DIRECTIVE.test(comment.value));
+  if (found.length === 0) {
+    return [];
+  }
+  const tokens = rawTokens ? codeTokens(rawTokens) : null;
+  if (tokens === null) {
+    return null;
+  }
+  const starts = lineStartsOf(code);
+  const byLine = new Map<number, CodeToken[]>();
+  for (const token of tokens) {
+    const line = lineOf(starts, token.start);
+    const onLine = byLine.get(line);
+    if (onLine === undefined) {
+      byLine.set(line, [token]);
+    } else {
+      onLine.push(token);
+    }
+  }
+  const sites: LineDirective[] = [];
+  for (const comment of found) {
+    const { start, end } = comment;
+    if (typeof start !== 'number' || typeof end !== 'number') {
+      return null;
+    }
+    const name = LINE_DIRECTIVE.exec(comment.value)![1];
+    let line: number;
+    if (name === 'eslint-disable-line') {
+      line = lineOf(starts, start);
+    } else if (name === 'eslint-disable-next-line') {
+      line = lineOf(starts, end - 1) + 1;
+    } else {
+      // TypeScript skips blank and comment lines after its directives.
+      const next = tokens.find((token) => token.start >= end);
+      line = next === undefined ? starts.length : lineOf(starts, next.start);
+    }
+    const onLine = byLine.get(line) ?? [];
+    let last = onLine.length;
+    while (last > 0 && (onLine[last - 1].label === ',' || onLine[last - 1].label === ';')) {
+      last -= 1;
+    }
+    sites.push({
+      text: comment.value.replace(/\s+/g, ' ').trim(),
+      governed: JSON.stringify(onLine.slice(0, last).map((token) => token.key)),
+      start,
+      end,
+      line,
+      balanced: closesWhatItOpens(onLine)
+    });
+  }
+  return sites;
+}
+
+/** Two sources agree when every directive, in order, governs the same tokens. */
+export function directiveSignature(sites: readonly LineDirective[]): string {
+  return JSON.stringify(sites.map((site) => [site.text, site.governed]));
+}
+
+/**
+ * The line directives of a JS-family source for the engine side
+ * (engine/directives.ts), or null when it does not parse or cannot be read.
+ */
+export function lineDirectives(code: string, lang: LangId): readonly LineDirective[] | null {
+  requireGuardJsChunk();
+  try {
+    return parseJs(code, babelPluginsFor(lang)).directives;
+  } catch (error: unknown) {
+    rethrowIfChunkLoadFailure(error);
+    return null; // Not parsable: the guard judges the output on its own.
+  }
 }
 
 /**

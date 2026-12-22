@@ -34,6 +34,7 @@ import { scanMarkers, type ProtectedRange } from '../ignore/markers';
 import { cssTreeEqual, vueSfcEqual } from '../safety/guard';
 import {
   isSupportedTemplateBlock,
+  keepsWholeBlock,
   scriptLangFor,
   splitVueSfc,
   styleGuardLangFor,
@@ -167,6 +168,12 @@ async function tryEngine(
   }
 }
 
+const PRETTIER_SCRIPT_LANGS: ReadonlySet<LangId> = new Set<LangId>([
+  'typescript',
+  'typescriptreact',
+  'javascriptreact'
+]);
+
 /**
  * Run `format` with the block's tidy-ignore spans masked, and put them back
  * verbatim. A marker at the head of the text ignores the whole block. Undefined
@@ -181,10 +188,22 @@ async function withRegions(
   if (scan.ignoreFile) {
     return undefined;
   }
-  if (scan.protectedRanges.length === 0) {
+  // TS / JSX are printed by Prettier, which reads its own node markers: only
+  // regions are masked there, and a tidy-ignore node keeps the whole block.
+  const prettierOnly = PRETTIER_SCRIPT_LANGS.has(lang);
+  if (
+    prettierOnly &&
+    scan.protectedRanges.some(
+      (range) => range.kind === 'node' && text.slice(range.start, range.end).includes('tidy-ignore')
+    )
+  ) {
+    return undefined;
+  }
+  const ranges = scan.protectedRanges.filter((range) => !prettierOnly || range.kind === 'region');
+  if (ranges.length === 0) {
     return format(text);
   }
-  const masked = applyMask(text, scan.protectedRanges);
+  const masked = applyMask(text, ranges);
   if (masked === undefined) {
     return undefined;
   }
@@ -430,9 +449,7 @@ export class VueSfcEngine implements Engine {
     const ignored = scanMarkers(req.code, 'vue').protectedRanges;
     const replacements: Array<string | undefined> = [];
     for (const block of split.blocks) {
-      const wrapped = ignored.some(
-        (range) => range.start <= block.outerStart && range.end >= block.outerEnd
-      );
+      const wrapped = ignored.some((range) => keepsWholeBlock(range, block));
       replacements.push(
         wrapped ? undefined : await formatBlock(req.code, block, req.options, this.dispatch)
       );

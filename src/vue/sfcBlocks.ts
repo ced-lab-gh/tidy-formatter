@@ -21,7 +21,7 @@
 // unit-testable under mocha + tsx and usable from src/safety/guard.ts without
 // an import cycle.
 import { requireGuardHtmlChunk } from '../chunks/loader';
-import { scanMarkers } from '../ignore/markers';
+import { scanMarkers, type ProtectedRange } from '../ignore/markers';
 import type { LangId } from '../types';
 
 /** The role of a top-level SFC block. Anything unknown is a custom block. */
@@ -340,6 +340,15 @@ export function scriptLangFor(block: VueBlock): LangId | undefined {
 }
 
 /**
+ * Whether a tidy-ignore span of the whole file keeps this block as it is: it
+ * wraps it, or it is a single-node marker right above its opening tag.
+ */
+export function keepsWholeBlock(range: ProtectedRange, block: VueBlock): boolean {
+  const end = range.kind === 'node' ? block.innerStart : block.outerEnd;
+  return range.start <= block.outerStart && range.end >= end;
+}
+
+/**
  * Whether a tidy-ignore span of this SFC is one the per-block masks cannot
  * honour: it covers part of a block that the block's own markers do not protect,
  * or its start and end markers sit in two different blocks.
@@ -375,10 +384,9 @@ export function hasStraddlingRegion(source: string): boolean {
     return ranges.some((range) => {
       const from = Math.max(range.start, block.innerStart);
       const to = Math.min(range.end, block.innerEnd);
-      const wrapsBlock = range.start <= block.outerStart && range.end >= block.outerEnd;
       return (
         from < to &&
-        !wrapsBlock &&
+        !keepsWholeBlock(range, block) &&
         !covered.some((c) => c.start + own.from <= from && c.end + own.from >= to)
       );
     });

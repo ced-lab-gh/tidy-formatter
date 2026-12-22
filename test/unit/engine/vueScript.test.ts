@@ -257,6 +257,23 @@ describe('vue blocks: tidy-ignore regions', () => {
     assert.equal(notice(input), undefined);
   });
 
+  it('a node marker above a block keeps that block', async () => {
+    const block = '<style>\n.a{x:1}\n</style>';
+    // At the head of the file the same comment ignores the whole file.
+    const input = sfc('<template>', '<p   >a</p>', '</template>', '<!-- tidy-ignore -->', block);
+    const out = await formatProven(input);
+    assert.ok(out.includes(block) && out.includes('<p>a</p>'), out);
+    assert.equal(notice(input), undefined);
+  });
+
+  it('in a ts script, prettier-ignore is left to Prettier and tidy-ignore keeps the block', async () => {
+    const native = sfc('<script lang="ts">', 'const  a=1', '// prettier-ignore', 'const m = [', '  1,0 ];', '</script>');
+    const out = await formatProven(native);
+    assert.ok(out.includes('const a = 1;') && out.includes('const m = [\n  1,0 ];'), out);
+    const tidy = sfc('<script lang="ts">', 'const  a=1', '// tidy-ignore', 'const  b=2', '</script>');
+    assert.equal(await format(tidy), tidy);
+  });
+
   it('says nothing when everything marked is kept', async () => {
     const style = '<style>\n.a{x:1}\n</style>';
     const input = sfc('<template>', '<!-- tidy-ignore-start -->', '<p   >a</p>', '</template>', style, '<!-- tidy-ignore-end -->');
