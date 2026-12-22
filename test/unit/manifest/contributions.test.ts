@@ -69,7 +69,8 @@ const EXPECTED_TITLES: Record<string, string> = {
   // ADD-14: the session-wide companion of Explain Last Format.
   'tidy.showFormatHistory': 'Show Format History',
   // v0.5.0: read-only report of which formatter owns the active file's language.
-  'tidy.whoFormats': 'Who Formats This File?'
+  'tidy.whoFormats': 'Who Formats This File?',
+  'tidy.createProjectConfig': 'Create Project Config'
 };
 
 /** The three active-file diagnostic commands gated by enablement, and only them. */
@@ -86,7 +87,7 @@ function findCommand(id: string): CommandContribution {
 }
 
 describe('manifest : command titles are Title Case (ADD-10)', () => {
-  it('contributes exactly the 9 known commands, no more, no less', () => {
+  it('contributes exactly the 10 known commands, no more, no less', () => {
     assert.deepEqual(
       manifest.contributes.commands.map((c) => c.command).sort(),
       Object.keys(EXPECTED_TITLES).sort()

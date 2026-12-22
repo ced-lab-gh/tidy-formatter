@@ -55,6 +55,7 @@ import {
   type FileIdentity
 } from './fileIdentity';
 import type { ConfigLayer } from './resolver';
+import { SUPPORTED_LANG_IDS } from '../types';
 // Path containment, REUSED from the .prettierrc layer rather than reinvented:
 // one implementation of the workspace bound means one place where it has to be
 // proven correct (drive-letter case, trailing separators, mixed separators,
@@ -139,7 +140,16 @@ export interface SoukReadResult {
    * last-format record (see isSoukformatrcFailClosedDetail in ../ignore/soukformatignore).
    */
   readonly failClosed?: string;
+  /** Set when a file was found but none of it could be used (too large, unreadable, malformed). */
+  readonly unreadable?: boolean;
 }
+
+/** Everything a root may hold. Anything else is a typo, and is said. */
+const KNOWN_ROOT_KEYS: ReadonlySet<string> = new Set<string>([
+  ...SUPPORTED_LANG_IDS,
+  'overrides',
+  '$schema'
+]);
 
 /** Strip the "tidy." prefix from a setting key so the file can omit it. */
 function bareKey(settingKey: string): string {
@@ -375,6 +385,12 @@ function layersFromRoot(
   const warnings: SoukWarning[] = [];
   const layers: ConfigLayer[] = [];
 
+  for (const key of Object.keys(root)) {
+    if (!KNOWN_ROOT_KEYS.has(key)) {
+      warnings.push({ message: `${SOURCE_SOUKFORMATRC}: unknown top-level key "${key}" ignored.` });
+    }
+  }
+
   // Language section (layer 4).
   const section = root[lang];
   if (section !== undefined) {
@@ -421,16 +437,21 @@ export function parseSoukformatrc(
 }
 
 /** A .soukformatrc found by the walk, with the stat that found it. */
-interface LocatedConfig extends FileIdentity {
+export interface LocatedConfig extends FileIdentity {
   readonly path: string;
 }
 
 /**
  * Walk up from a file's directory to the workspace root (`stopDir`, INCLUSIVE)
- * looking for the nearest .soukformatrc, and return it with the stat that found
- * it. See findSoukformatrc for the bound, which is enforced here.
+ * looking for the nearest `fileName`, and return it with the stat that found it.
+ * See findSoukformatrc for the bound, which is enforced here (the .jsbeautifyrc
+ * layer uses the same walk).
  */
-function locateSoukformatrc(startFsPath: string, stopDir: string): LocatedConfig | undefined {
+export function locateProjectFile(
+  startFsPath: string,
+  stopDir: string,
+  fileName: string
+): LocatedConfig | undefined {
   if (typeof startFsPath !== 'string' || startFsPath.trim() === '') {
     return undefined;
   }
@@ -445,7 +466,7 @@ function locateSoukformatrc(startFsPath: string, stopDir: string): LocatedConfig
 
   // Guard against pathological inputs / symlink loops with a generous bound.
   for (let depth = 0; depth < MAX_WALK_DEPTH; depth += 1) {
-    const candidate = join(dir, SOUKFORMATRC_FILENAME);
+    const candidate = join(dir, fileName);
     const found = statFileIdentity(candidate);
     if (found !== undefined) {
       return { path: candidate, ...found };
@@ -487,7 +508,7 @@ export function findSoukformatrc(
   startFsPath: string,
   stopDir: string
 ): string | undefined {
-  return locateSoukformatrc(startFsPath, stopDir)?.path;
+  return locateProjectFile(startFsPath, stopDir, SOUKFORMATRC_FILENAME)?.path;
 }
 
 /** A parsed config kept in memory, valid while its identity is unchanged. */
@@ -570,7 +591,7 @@ export function readSoukformatrcLayers(
     return { layers: [], warnings: [] };
   }
 
-  const located = locateSoukformatrc(fsPath, stopDir);
+  const located = locateProjectFile(fsPath, stopDir, SOUKFORMATRC_FILENAME);
   if (located === undefined) {
     return { layers: [], warnings: [] };
   }
@@ -581,6 +602,7 @@ export function readSoukformatrcLayers(
   if (located.size > MAX_SOUKFORMATRC_BYTES) {
     return {
       path: configPath,
+      unreadable: true,
       layers: [],
       warnings: [
         {
@@ -596,12 +618,13 @@ export function readSoukformatrcLayers(
   if (parsed === undefined) {
     return {
       path: configPath,
+      unreadable: true,
       layers: [],
       warnings: [{ message: `${SOURCE_SOUKFORMATRC} at ${configPath}: unreadable; ignored.` }]
     };
   }
   if ('failure' in parsed) {
-    return { path: configPath, layers: [], warnings: [{ message: parsed.failure }] };
+    return { path: configPath, unreadable: true, layers: [], warnings: [{ message: parsed.failure }] };
   }
 
   // Path of the formatted file relative to the config file's directory, in POSIX

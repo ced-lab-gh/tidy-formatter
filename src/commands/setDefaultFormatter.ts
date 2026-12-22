@@ -83,6 +83,91 @@ export function readCurrentDefaultFormatterValues(
 }
 
 /* -------------------------------------------------------------------------- */
+/* Values that outrank what we write                                            */
+/* -------------------------------------------------------------------------- */
+
+/** A [language] value that stays stronger than the scope Tidy is written at. */
+export interface FormatterOverride {
+  readonly lang: LangId;
+  /** 'this workspace' or 'folder "name"'. */
+  readonly where: string;
+}
+
+const HERE = 'this workspace';
+
+/**
+ * Where another formatter keeps winning after a write at `target`. Only a
+ * [language] value can outrank ours: the workspace one over a User write, a
+ * folder one over both. A single folder without a .code-workspace file is the
+ * workspace itself, reported under both fields, so it is not a second scope.
+ */
+export function findFormatterOverrides(
+  vscode: any,
+  langs: readonly LangId[],
+  target: WriteTarget
+): FormatterOverride[] {
+  const folders: readonly { uri: unknown; name: string }[] =
+    vscode.workspace.workspaceFolders ?? [];
+  const multiRoot =
+    folders.length > 1 || (folders.length === 1 && Boolean(vscode.workspace.workspaceFile));
+  const inspect = (lang: LangId, uri?: unknown) =>
+    vscode.workspace
+      .getConfiguration('editor', uri === undefined ? { languageId: lang } : { uri, languageId: lang })
+      .inspect('defaultFormatter');
+  const isOther = (value: unknown): boolean =>
+    typeof value === 'string' && value !== '' && value !== EXTENSION_ID;
+
+  return langs.flatMap((lang) => [
+    ...(target === 'global' && isOther(inspect(lang)?.workspaceLanguageValue)
+      ? [{ lang, where: HERE }]
+      : []),
+    ...(multiRoot ? folders : [])
+      .filter((folder) => isOther(inspect(lang, folder.uri)?.workspaceFolderLanguageValue))
+      .map((folder) => ({ lang, where: `folder "${folder.name}"` }))
+  ]);
+}
+
+/** The overridden languages of each place, in first-seen order. */
+function byPlace(overrides: readonly FormatterOverride[]): [string, string][] {
+  return [...new Set(overrides.map((o) => o.where))].map((where) => [
+    where,
+    overrides
+      .filter((o) => o.where === where)
+      .map((o) => o.lang)
+      .join(', ')
+  ]);
+}
+
+const adverbOf = (where: string): string => (where === HERE ? 'here' : 'there');
+
+/** Before the write (recap): conditional, claims nothing done. PURE. */
+export function pendingOverrideText(overrides: readonly FormatterOverride[]): string {
+  return byPlace(overrides)
+    .map(([where, langs]) => {
+      const sentence =
+        `${where} sets another formatter for ${langs}, ` +
+        `which would still win ${adverbOf(where)}.`;
+      return sentence.charAt(0).toUpperCase() + sentence.slice(1);
+    })
+    .join(' ');
+}
+
+/** Once Tidy is set at the scope. PURE. */
+export function writtenOverrideText(
+  overrides: readonly FormatterOverride[],
+  target: WriteTarget
+): string {
+  const scope = target === 'workspace' ? 'workspace' : 'user';
+  return byPlace(overrides)
+    .map(
+      ([where, langs]) =>
+        `Tidy is set at ${scope} scope, but ${where} sets another formatter for ` +
+        `${langs}, so it still wins ${adverbOf(where)}.`
+    )
+    .join(' ');
+}
+
+/* -------------------------------------------------------------------------- */
 /* THE shared write-with-rollback mechanism (v0.4.1, C-11)                     */
 /* -------------------------------------------------------------------------- */
 

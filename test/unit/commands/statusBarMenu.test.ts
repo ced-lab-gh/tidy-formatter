@@ -15,12 +15,15 @@ describe('commands/statusBarMenu : pure items', () => {
     assert.equal(STATUS_BAR_MENU_COMMAND_ID, 'tidy.statusBarMenu');
   });
 
-  it('offers exactly Explain, Preview diff, Show Config, in that order', () => {
+  it('offers the diagnostics, then the fix and the two reports, in order', () => {
     const ids = buildStatusBarMenuItems().map((i) => i.commandId);
     assert.deepEqual(ids, [
       'tidy.explainLastFormat',
       'tidy.previewFormat',
-      'tidy.showEffectiveConfiguration'
+      'tidy.showEffectiveConfiguration',
+      'tidy.useAsFormatter',
+      'tidy.whoFormats',
+      'tidy.showFormatHistory'
     ]);
   });
 

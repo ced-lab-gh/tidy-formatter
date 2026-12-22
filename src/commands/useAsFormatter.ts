@@ -28,8 +28,11 @@
 import type { LangId } from '../types';
 import {
   EXTENSION_ID,
+  findFormatterOverrides,
+  pendingOverrideText,
   readCurrentDefaultFormatterValues,
   setDefaultFormatterForLangs,
+  type FormatterOverride,
   type WriteTarget
 } from './setDefaultFormatter';
 // The recap mechanism is SHARED with the format-on-save opt-in, not re-invented:
@@ -235,6 +238,8 @@ export interface DefaultFormatterRecap {
   readonly replaces: readonly DefaultFormatterReplacement[];
   /** Languages already set to Tidy at this scope: listed, never re-written. */
   readonly alreadyTidy: readonly LangId[];
+  /** Present when a stronger scope would keep another formatter winning. */
+  readonly overrides?: readonly FormatterOverride[];
   /**
    * The plan's warning reason (e.g. the Workspace -> User fallback), if any.
    * A code, so the recap renderer picks the PRE-write tense for it.
@@ -264,7 +269,8 @@ function sanitizeSettingValue(raw: string): string {
  */
 export function planDefaultFormatterRecap(
   plan: UseAsFormatterPlan,
-  existingValues: ReadonlyMap<LangId, string | undefined>
+  existingValues: ReadonlyMap<LangId, string | undefined>,
+  overrides: readonly FormatterOverride[] = []
 ): DefaultFormatterRecap {
   const writes: LangId[] = [];
   const replaces: DefaultFormatterReplacement[] = [];
@@ -285,6 +291,7 @@ export function planDefaultFormatterRecap(
     writes,
     replaces,
     alreadyTidy,
+    ...(overrides.length === 0 ? {} : { overrides }),
     ...(plan.warningCode === undefined
       ? {}
       : { warningCode: plan.warningCode })
@@ -336,6 +343,10 @@ export function defaultFormatterRecapDetail(
       'Already set to Tidy at this scope (nothing to write): ' +
         recap.alreadyTidy.map((lang) => `"[${lang}]"`).join(', ')
     );
+  }
+  if (recap.overrides !== undefined) {
+    lines.push('');
+    lines.push(pendingOverrideText(recap.overrides));
   }
   if (recap.warningCode !== undefined) {
     lines.push('');
@@ -492,7 +503,8 @@ export async function confirmAndApplyDefaultFormatter(
       plan.langs,
       plan.target
     );
-    recap = planDefaultFormatterRecap(plan, existing);
+    const overrides = findFormatterOverrides(vscode, plan.langs, plan.target);
+    recap = planDefaultFormatterRecap(plan, existing, overrides);
   } catch (error: unknown) {
     return { outcome: 'read-failed', cause: causeOf(error) };
   }

@@ -213,6 +213,13 @@ function headlineLines(recap: MigrationRecap): string[] {
         'nothing would be imported.'
     );
   }
+  if (recap.source === 'jsbeautifyrc' && recap.state !== 'unreadable' && !recap.unusable) {
+    lines.push(
+      '',
+      'While tidy.jsbeautifyrc is on, Tidy already reads .jsbeautifyrc when it formats ' +
+        'CSS, SCSS, LESS, HTML, Vue and JavaScript without JSX, so importing it is optional.'
+    );
+  }
   return lines;
 }
 

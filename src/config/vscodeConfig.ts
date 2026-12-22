@@ -32,6 +32,15 @@ import {
 } from './optionCatalog';
 import { readSoukformatrcLayers } from './soukformatrc';
 import {
+  JSBEAUTIFYRC_LANGS,
+  addToLowerLists,
+  readJsbeautifyrcLayer,
+  type JsbeautifyrcResult
+} from './jsbeautifyrc';
+import { reportProjectFile } from './projectFileNotices';
+
+export { resetConfigNotices } from './projectFileNotices';
+import {
   readPrettierrcLayer,
   PRETTIERRC_LANGS,
   type PrintEngineId
@@ -452,6 +461,8 @@ export interface SoukformatrcLayers {
   readonly warnings: string[];
   /** Why the options may be wrong and the file must not be formatted (see SoukReadResult). */
   readonly failClosed?: string;
+  /** A file was found but none of it could be used (see SoukReadResult). */
+  readonly unreadable?: boolean;
 }
 
 /**
@@ -496,7 +507,8 @@ function buildSoukformatrcLayers(
     path: result.path,
     layers: result.layers,
     warnings: result.warnings.map((w) => w.message),
-    failClosed: result.failClosed
+    failClosed: result.failClosed,
+    unreadable: result.unreadable
   };
 }
 
@@ -594,6 +606,36 @@ function buildPrettierrcLayer(
 }
 
 /**
+ * The .jsbeautifyrc layer, behind the same gates as the other project files, and
+ * only for what js-beautify prints: not JSON, not the Prettier languages, not a
+ * .js file that contains JSX.
+ */
+function buildJsbeautifyrcLayer(
+  document: vscode.TextDocument,
+  languageId: LangId
+): JsbeautifyrcResult {
+  const nothing = { warnings: [] };
+  if (!JSBEAUTIFYRC_LANGS.includes(languageId as CatalogLang)) {
+    return nothing;
+  }
+  if (document.uri.scheme !== 'file' || vscode.workspace.isTrusted === false) {
+    return nothing;
+  }
+  const config = vscode.workspace.getConfiguration('tidy', document.uri);
+  if (config.get<boolean>('jsbeautifyrc', true) === false) {
+    return nothing;
+  }
+  if (languageId === 'javascript' && documentPrintEngine(document, languageId) === 'prettier') {
+    return nothing;
+  }
+  const folder = vscode.workspace.getWorkspaceFolder(document.uri);
+  if (!folder || folder.uri.scheme !== 'file') {
+    return nothing;
+  }
+  return readJsbeautifyrcLayer(document.uri.fsPath, languageId as CatalogLang, folder.uri.fsPath);
+}
+
+/**
  * Assemble the ordered precedence layers (general -> specific) for a document,
  * also returning the .soukformatrc path + warnings for diagnostics.
  *
@@ -604,6 +646,7 @@ function buildPrettierrcLayer(
  *   3. [lang] editor settings (eol/newline)  │
  *   4. live FormattingOptions (per call)     │
  *   5. tidy.indent, global then [lang]       ┘ only when EXPLICITLY set (C-12)
+ *   5b. .jsbeautifyrc (js-beautify files only) : above VS Code, below the rest
  *   6. .editorconfig cascade        (layer 3) : team config wins over VS Code
  *   7. .prettierrc project config   (layer 3.5, ADD-13, Prettier path only)
  *   8. .soukformatrc language section (layer 4)
@@ -622,9 +665,11 @@ function buildPrettierrcLayer(
 function buildLayers(
   document: vscode.TextDocument,
   languageId: LangId,
-  formattingOptions: vscode.FormattingOptions
+  formattingOptions: vscode.FormattingOptions,
+  skipSoukformatrc = false
 ): {
   layers: ConfigLayer[];
+  jsbeautifyrc: JsbeautifyrcResult;
   souk: SoukformatrcLayers;
   prettierrc: PrettierrcLayer;
   editorconfig: EditorConfigLayerResult;
@@ -639,6 +684,11 @@ function buildLayers(
     ...buildTidyIndentLayers(document, languageId)
   ];
 
+  const jsbeautifyrc = buildJsbeautifyrcLayer(document, languageId);
+  if (jsbeautifyrc.layer) {
+    layers.push(addToLowerLists(jsbeautifyrc.layer, layers));
+  }
+
   const editorconfig = buildEditorConfigLayer(document);
   if (editorconfig.layer) {
     layers.push(editorconfig.layer);
@@ -652,10 +702,12 @@ function buildLayers(
     layers.push(prettierrc.layer);
   }
 
-  const souk = buildSoukformatrcLayers(document, languageId);
+  const souk: SoukformatrcLayers = skipSoukformatrc
+    ? { layers: [], warnings: [] }
+    : buildSoukformatrcLayers(document, languageId);
   layers.push(...souk.layers);
 
-  return { layers, souk, prettierrc, editorconfig };
+  return { layers, jsbeautifyrc, souk, prettierrc, editorconfig };
 }
 
 /**
@@ -669,7 +721,9 @@ export function readResolvedOptions(
   languageId: LangId,
   formattingOptions: vscode.FormattingOptions
 ): ResolvedOptions {
-  const { layers, souk } = buildLayers(document, languageId, formattingOptions);
+  const { layers, souk, jsbeautifyrc } = buildLayers(document, languageId, formattingOptions);
+  reportProjectFile('.soukformatrc', souk);
+  reportProjectFile('.jsbeautifyrc', jsbeautifyrc);
   return resolveOptions({ languageId, layers, failClosed: souk.failClosed });
 }
 
@@ -684,7 +738,9 @@ export function readResolvedOptions(
 export function readResolvedOptionsWithDiagnostics(
   document: vscode.TextDocument,
   languageId: LangId,
-  formattingOptions: vscode.FormattingOptions
+  formattingOptions: vscode.FormattingOptions,
+  /** Resolve as if there were no .soukformatrc (to write a new one). */
+  { skipSoukformatrc = false }: { skipSoukformatrc?: boolean } = {}
 ): {
   options: ResolvedOptions;
   soukformatrcPath?: string;
@@ -692,11 +748,14 @@ export function readResolvedOptionsWithDiagnostics(
   prettierrcPath?: string;
   prettierrcWarnings: string[];
   editorconfigWarnings: string[];
+  jsbeautifyrcPath?: string;
+  jsbeautifyrcWarnings: string[];
 } {
-  const { layers, souk, prettierrc, editorconfig } = buildLayers(
+  const { layers, jsbeautifyrc, souk, prettierrc, editorconfig } = buildLayers(
     document,
     languageId,
-    formattingOptions
+    formattingOptions,
+    skipSoukformatrc
   );
   const options = resolveOptions({ languageId, layers, failClosed: souk.failClosed });
   return {
@@ -705,7 +764,9 @@ export function readResolvedOptionsWithDiagnostics(
     warnings: souk.warnings,
     prettierrcPath: prettierrc.path,
     prettierrcWarnings: prettierrc.warnings,
-    editorconfigWarnings: editorconfig.warnings
+    editorconfigWarnings: editorconfig.warnings,
+    jsbeautifyrcPath: jsbeautifyrc.path,
+    jsbeautifyrcWarnings: jsbeautifyrc.warnings
   };
 }
 

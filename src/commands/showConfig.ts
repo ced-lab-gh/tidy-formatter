@@ -77,6 +77,10 @@ export interface ReportInput {
   readonly prettierrcPath?: string;
   /** Non-fatal .prettierrc warnings to surface (never throws). */
   readonly prettierrcWarnings?: readonly string[];
+  /** Absolute path of the .jsbeautifyrc that was read, if any. */
+  readonly jsbeautifyrcPath?: string;
+  /** What that .jsbeautifyrc holds that was not applied. */
+  readonly jsbeautifyrcWarnings?: readonly string[];
   /**
    * Non-fatal .editorconfig warnings, i.e. the one case where the layer is
    * ABSENT rather than empty: its parser could not be loaded, so a project's
@@ -271,6 +275,7 @@ export function buildEffectiveConfigReport(input: ReportInput): string {
   lines.push(`Resolved : ${input.now ?? new Date().toISOString()}`);
   lines.push(`.soukformatrc : ${input.soukformatrcPath ?? '(none found)'}`);
   lines.push(`.prettierrc : ${input.prettierrcPath ?? '(none found)'}`);
+  lines.push(`.jsbeautifyrc : ${input.jsbeautifyrcPath ?? '(none found)'}`);
   lines.push(
     `Size limit : ${
       input.sizeLimit ? describeSizeLimit(input.sizeLimit) : '(not resolved)'
@@ -359,6 +364,16 @@ export function buildEffectiveConfigReport(input: ReportInput): string {
     lines.push('.prettierrc warnings (non-fatal)');
     lines.push('--------------------------------');
     for (const warning of prettierrcWarnings) {
+      lines.push(`  • ${warning}`);
+    }
+  }
+
+  const jsbeautifyrcWarnings = input.jsbeautifyrcWarnings ?? [];
+  if (jsbeautifyrcWarnings.length > 0) {
+    lines.push('');
+    lines.push('.jsbeautifyrc warnings (non-fatal)');
+    lines.push('----------------------------------');
+    for (const warning of jsbeautifyrcWarnings) {
       lines.push(`  • ${warning}`);
     }
   }
@@ -522,6 +537,8 @@ export async function showEffectiveConfiguration(): Promise<void> {
   let prettierrcPath: string | undefined;
   let prettierrcWarnings: string[] = [];
   let editorconfigWarnings: string[] = [];
+  let jsbeautifyrcPath: string | undefined;
+  let jsbeautifyrcWarnings: string[] = [];
   try {
     const diag = readResolvedOptionsWithDiagnostics(
       document,
@@ -534,6 +551,8 @@ export async function showEffectiveConfiguration(): Promise<void> {
     prettierrcPath = diag.prettierrcPath;
     prettierrcWarnings = diag.prettierrcWarnings ?? [];
     editorconfigWarnings = diag.editorconfigWarnings ?? [];
+    jsbeautifyrcPath = diag.jsbeautifyrcPath;
+    jsbeautifyrcWarnings = diag.jsbeautifyrcWarnings ?? [];
   } catch (error: unknown) {
     const detail =
       error instanceof Error ? sanitizeDetail(error.message) : 'unknown error';
@@ -588,6 +607,8 @@ export async function showEffectiveConfiguration(): Promise<void> {
     prettierrcPath,
     prettierrcWarnings,
     editorconfigWarnings,
+    jsbeautifyrcPath,
+    jsbeautifyrcWarnings,
     ignoreStatus,
     sizeLimit
   });

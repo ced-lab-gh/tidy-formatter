@@ -2524,7 +2524,9 @@ describe('CHANGELOG : the 0.3.0 settings count is the count that shipped', () =>
     // 1.0.0 (ADD-15): the per-language switch for Vue single-file components.
     'tidy.vue.enable',
     // 1.1.0: the additive inline list of the HTML printer.
-    'tidy.inline_elements'
+    'tidy.inline_elements',
+    // 1.1.0: the native .jsbeautifyrc layer.
+    'tidy.jsbeautifyrc'
   ];
 
   it('the manifest declares 55 settings today', () => {
