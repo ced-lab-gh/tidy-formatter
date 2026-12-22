@@ -750,7 +750,7 @@
     "perf:startup": "tsx test/perf/startup.ts",
     "check:bundle": "node scripts/check-bundle-size.mjs",
     "analyze": "node scripts/analyze-bundle.mjs",
-    "pretest:integration": "tsc -p ./",
+    "pretest:integration": "npm run compile && tsc -p ./",
     "test:integration": "vscode-test",
     "package": "vsce package --no-dependencies",
     "publish:vsce": "vsce publish",
