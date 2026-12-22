@@ -1,4 +1,4 @@
-# Try it now : a scratch playground, zero risk
+# Try it now: a scratch playground, zero risk
 
 Click **Open the playground** (or run **Tidy: Open Playground** from the Command Palette) and Tidy opens **two untitled scratch documents**: a messy CSS file and a messy TSX component, the same real samples shown on the Marketplace listing. They live only in memory: **nothing is created on disk**, and closing them leaves no trace.
 
@@ -9,6 +9,8 @@ Then see Tidy work, without committing to anything:
 3. Click **Apply** if you like what you see (a single undo reverts it), or simply close the diff.
 
 Try the TSX tab too: the JSX stays valid, `?.` and `??` survive, and the result is verified for **semantic equivalence** before anything can be applied. If a format ever failed that check, Tidy would show you the refusal instead of writing a broken file.
+
+For several files at once, **Tidy: Format Files...** formats them after you confirm, and **Tidy: Check Formatting...** only lists those that need it.
 
 > The playground goes through the same pipeline as your real files: the
 > per-language enable settings, the size guard, in-source `tidy-ignore` markers,

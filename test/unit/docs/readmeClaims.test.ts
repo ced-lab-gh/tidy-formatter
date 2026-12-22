@@ -1837,7 +1837,7 @@ describe('walkthrough : safety.md states the guard exactly', () => {
   });
 });
 
-describe('walkthrough : migration.md carries the measured incumbent figures', () => {
+describe('walkthrough : migration.md carries no dated figure', () => {
   it('no page keeps the stale, undated numbers', () => {
     for (const [name, body] of Object.entries(walkthroughPages())) {
       for (const stale of ['~3.95M installs', '3.95M', 'roughly 1.7']) {
@@ -1849,17 +1849,11 @@ describe('walkthrough : migration.md carries the measured incumbent figures', ()
     }
   });
 
-  it('migration.md quotes the same dated measurement as the README', () => {
+  it('migration.md states the one permitted fact and no dated figure', () => {
     const body = page('migration.md');
-    for (const fact of [
-      'Measured on the Marketplace `extensionquery` API on 2026-09-07',
-      '**3,969,079 installs**',
-      '**1.69★ average over 241 ratings**',
-      '**2017-03-31**'
-    ]) {
-      assert.ok(body.includes(fact), `migration.md must carry ${fact}`);
-      assert.ok(README_FLAT.includes(fact), `and the README must agree on ${fact}`);
-    }
+    assert.ok(body.includes('has not been updated since 2017'));
+    assert.doesNotMatch(body, /clean-room/i);
+    assert.doesNotMatch(body, /installs|ratings|one-star|20\d\d-\d\d-\d\d/);
   });
 
   it('migration.md attributes the one-shot notice to the right trigger', () => {
@@ -2178,22 +2172,6 @@ describe('README : the one-star split is the corpus count, not an editorial line
       ),
       'the no-nag rationale must carry the real ranking'
     );
-  });
-
-  it('migration.md repeats the README sentence word for word', () => {
-    const body = page('migration.md');
-    for (const claim of [
-      'the 100 most recent reviews, retrieved 2026-06-28',
-      '**53 of those 85 are about broken or corrupted output**',
-      '**26 are about a formatter acting without consent**',
-      'Broken output is the dominant complaint, so it is the one Tidy answers first'
-    ]) {
-      assert.ok(body.includes(claim), `migration.md must state: ${claim}`);
-      assert.ok(
-        README_FLAT.includes(claim),
-        `and the README must agree on: ${claim}`
-      );
-    }
   });
 
   it('formatonsave.md ranks format-on-save second, with the counts', () => {
