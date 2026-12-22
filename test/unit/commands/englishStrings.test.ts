@@ -20,6 +20,8 @@ const SCANNED_SOURCES: readonly string[] = [
   'src/commands/useAsFormatter.ts',
   'src/commands/explainLastFormat.ts',
   'src/providers/formattingProvider.ts',
+  'src/pipeline/formatDocument.ts',
+  'src/pipeline/runFormat.ts',
   // v0.3.0 additions: every string they ship is user-facing from day one, so
   // they join the scan rather than waiting for a future audit.
   'src/commands/formatOnSaveOptIn.ts',

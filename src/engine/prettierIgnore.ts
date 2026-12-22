@@ -6,9 +6,8 @@
 // it protects, outside the selection, is not in the text Prettier parses, so the
 // protected node is reprinted as if it had no directive at all. The guard cannot
 // object: the change is whitespace, which is exactly what it normalises away. The
-// full fix (hand Prettier the whole document and map the answer back to a range)
-// is deferred; until then the provider REFUSES that one shape, and this module
-// supplies the facts it needs.
+// pipeline therefore widens such a selection over the directive, and refuses it
+// when that is not enough; this module supplies the facts for both.
 //
 // WHICH NODE A DIRECTIVE GOVERNS. It is whichever node Prettier attaches the
 // comment to, because Prettier then prints that node verbatim from the source.
@@ -318,7 +317,7 @@ function startOfNode(node: AstNode): number {
 }
 
 /** Parse the document for the language, or undefined when it does not parse. */
-function parseDocument(
+export function parseDocument(
   languageId: LangId,
   text: string
 ): { program: AstNode; comments: AstComment[] } | undefined {
@@ -438,6 +437,37 @@ export function selectionExposesIgnoredNode(
     const to = Math.min(node.nodeEnd, selectionEnd);
     return from < to && !isCovered(from, to, sorted);
   });
+}
+
+/**
+ * The selection grown to take in, from the start of its line, every directive
+ * that governs a node it overlaps, and that node: the text Prettier is then
+ * handed holds the directive. Undefined when there is nothing to grow or the
+ * document does not parse.
+ */
+export function widenSelectionOverIgnored(
+  languageId: LangId,
+  text: string,
+  start: number,
+  end: number
+): { start: number; end: number } | undefined {
+  const nodes = findPrettierIgnoredNodes(languageId, text) ?? [];
+  let from = start;
+  let to = end;
+  // Each turn takes one directive in, so this ends.
+  for (;;) {
+    const node = nodes.find((one) => selectionExposesIgnoredNode([one], from, to));
+    if (node === undefined) {
+      break;
+    }
+    let head = Math.min(node.directiveStart, node.nodeStart);
+    while (head > 0 && text[head - 1] !== '\n' && text[head - 1] !== '\r') {
+      head -= 1;
+    }
+    from = Math.min(from, head);
+    to = Math.max(to, node.nodeEnd, node.directiveEnd);
+  }
+  return from === start && to === end ? undefined : { start: from, end: to };
 }
 
 /**

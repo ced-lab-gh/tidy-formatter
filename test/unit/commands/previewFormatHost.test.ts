@@ -103,6 +103,10 @@ interface HostState {
   answer: string | undefined;
   /** F4: when set, the resolved options carry this fail-closed reason. */
   failClosed: string | undefined;
+  /** Titles of the progress notifications opened. */
+  readonly progress: string[];
+  /** When set, the progress token comes back already cancelled. */
+  cancelProgress: boolean;
 }
 
 const state: HostState = {
@@ -113,7 +117,9 @@ const state: HostState = {
   applied: [],
   messages: [],
   answer: 'Apply',
-  failClosed: undefined
+  failClosed: undefined,
+  progress: [],
+  cancelProgress: false
 };
 
 let document = new FakeDocument('css', '.a{color:red}');
@@ -138,7 +144,18 @@ const vscodeStub: any = {
     ) {}
   },
   WorkspaceEdit: FakeWorkspaceEdit,
+  ProgressLocation: { Notification: 15 },
   window: {
+    withProgress: async (
+      options: { title: string },
+      task: (progress: unknown, token: unknown) => Promise<unknown>
+    ) => {
+      state.progress.push(options.title);
+      return task(
+        { report: () => undefined },
+        { isCancellationRequested: state.cancelProgress }
+      );
+    },
     get activeTextEditor() {
       return { document, options: { tabSize: 2, insertSpaces: true } };
     },
@@ -260,6 +277,8 @@ describe('commands/previewFormat : the diff shows what Apply writes (C-10)', () 
     state.messages.length = 0;
     state.answer = 'Apply';
     state.failClosed = undefined;
+    state.progress.length = 0;
+    state.cancelProgress = false;
     state.resolved.clear();
     document = new FakeDocument('css', '.a{color:red}');
   });
@@ -365,6 +384,30 @@ describe('commands/previewFormat : the diff shows what Apply writes (C-10)', () 
       assert.equal(uri.path, '/w/sample.css');
       assert.match(uri.query, /(^|&)lang=css(&|$)/);
     }
+  });
+
+  it('offers what Format Document applies: the postcss second attempt for LESS', async () => {
+    document = new FakeDocument('less', '.m(@c:red){color:@c}.a{.m()}\n');
+    const result = await previewOnce();
+    assert.equal(result.shown, result.wrote);
+    assert.match(result.shown, /\.a \{\n  \.m\(\);/);
+    assert.deepEqual(state.progress, [], 'a small file shows no progress');
+  });
+
+  it('shows a progress notification for a large document', async () => {
+    document = new FakeDocument('css', '.a{color:red}\n'.repeat(20000));
+    await previewOnce();
+    assert.equal(state.progress.length, 1);
+    assert.match(state.progress[0], /^Tidy: preparing the preview/);
+  });
+
+  it('a cancelled large preview opens no diff and writes nothing', async () => {
+    state.cancelProgress = true;
+    document = new FakeDocument('css', '.a{color:red}\n'.repeat(20000));
+    await preview.previewFormat();
+    assert.equal(state.displayed.length, 0);
+    assert.deepEqual(state.applied, []);
+    assert.deepEqual(state.messages, ['Tidy: preview cancelled, nothing was changed.']);
   });
 
   it('dismissing the toast writes nothing at all', async () => {

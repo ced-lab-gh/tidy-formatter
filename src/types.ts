@@ -51,6 +51,10 @@ export interface FormatRequest {
   code: string;
   options: ResolvedOptions;
   range?: { startOffset: number; endOffset: number };
+  /** Selection only: the text the engine is chosen on (the whole document). */
+  routingSource?: string;
+  /** Selection only: the indentation of the block the selection sits in. */
+  baseIndent?: string;
 }
 
 export interface Engine {

@@ -23,6 +23,7 @@ import type { Options as PrettierOptions } from 'prettier';
 import { isChunkLoadError, loadPrettierChunk, type PrettierChunkModule } from '../chunks/loader';
 import type { Engine, FormatRequest, LangId, ResolvedOptions } from '../types';
 import { postProcess } from './postProcess';
+import { indentWidth } from './sliceEdges';
 
 const SUPPORTED: ReadonlySet<LangId> = new Set<LangId>([
   'typescript',
@@ -229,6 +230,17 @@ function resolvePrintWidth(options: ResolvedOptions): number | undefined {
 }
 
 /**
+ * A selection is printed from column 0 and re-indented afterwards, so it gets
+ * what is left of the line width: the same line breaks as Format Document.
+ */
+function narrowToBaseIndent(target: PrettierOptions, req: FormatRequest): void {
+  if (req.range && req.baseIndent) {
+    const width = target.printWidth ?? 80;
+    target.printWidth = Math.max(1, width - indentWidth(req.baseIndent, req.options.tabSize));
+  }
+}
+
+/**
  * Build prettier options from our ResolvedOptions + the request's parser/range.
  * Whitespace/layout knobs Tidy owns (tabWidth/useTabs/endOfLine/range) plus the
  * AST-invariant stylistic options from engineOptions.prettier are mapped; any
@@ -257,6 +269,8 @@ function buildPrettierOptions(
   if (printWidth !== undefined) {
     prettierOptions.printWidth = printWidth;
   }
+
+  narrowToBaseIndent(prettierOptions, req);
 
   applyStylisticOptions(prettierOptions, readPrettierBag(options));
 
@@ -305,6 +319,7 @@ function buildCssPrettierOptions(
   if (printWidth !== undefined) {
     prettierOptions.printWidth = printWidth;
   }
+  narrowToBaseIndent(prettierOptions, req);
 
   return prettierOptions;
 }

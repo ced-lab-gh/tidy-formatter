@@ -26,7 +26,7 @@ import { BLOCK_ELEMENTS, UNRENDERED_ELEMENTS } from '../safety/inlineJoins';
 import { sanitizeTagList } from '../config/tagList';
 import { formatJson } from './jsonFormatter';
 import { postProcess } from './postProcess';
-import { splitSliceEdges } from './sliceEdges';
+import { indentWidth, splitSliceEdges } from './sliceEdges';
 
 const SUPPORTED: ReadonlySet<LangId> = new Set<LangId>([
   'css',
@@ -476,14 +476,27 @@ function joinImportAttributes(code: string): string {
  * js-beautify itself throws on malformed input; we let that propagate so the
  * caller (and the safety Guard) can abort instead of applying a bad edit.
  */
-function runBeautifier(family: Family, source: string, resolved: ResolvedOptions): string {
+function runBeautifier(
+  family: Family,
+  source: string,
+  resolved: ResolvedOptions,
+  indentLevel = 0
+): string {
+  // Set for a selection inside an indented block only (see FormatRequest.baseIndent).
+  const base = indentLevel > 0 ? { indent_level: indentLevel } : {};
   switch (family) {
     case 'css':
-      return cssBeautify(source, mapCssOptions(resolved));
+      return cssBeautify(source, { ...mapCssOptions(resolved), ...base });
     case 'html':
-      return htmlBeautify(source, mapHtmlOptions(resolved, source));
+      // An inline script or style derives its base from the markup around it;
+      // left to inherit indent_level it would use that alone.
+      return htmlBeautify(source, {
+        ...mapHtmlOptions(resolved, source),
+        ...base,
+        ...(indentLevel > 0 ? { js: { indent_level: 0 }, css: { indent_level: 0 } } : {})
+      } as HTMLBeautifyOptions);
     case 'js': {
-      const options = mapJsOptions(resolved);
+      const options = { ...mapJsOptions(resolved), ...base };
       const first = jsBeautify(source, options);
       // A leading `?` or `:` is moved to the line end, and only the next run then
       // sees the lines it can join: take that run now.
@@ -551,7 +564,11 @@ export class JsBeautifyEngine implements Engine {
     // Every family is idempotent in a single pass: css/html/js via js-beautify,
     // json/jsonc via jsonc-parser (which is stable for the inline-comment case
     // that previously made js-beautify drift, BUG-JSONC-INLINE-COMMENT).
-    const beautify = (source: string): string => runBeautifier(family, source, req.options);
+    const level = Math.round(
+      indentWidth(req.baseIndent ?? '', req.options.tabSize) / req.options.tabSize
+    );
+    const beautify = (source: string): string =>
+      runBeautifier(family, source, req.options, req.range ? level : 0);
 
     // Whole-document path: beautify everything, then post-process.
     if (!req.range) {
