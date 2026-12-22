@@ -419,6 +419,19 @@ function familyFor(lang: LangId): Family {
   return family;
 }
 
+// `from "x"` then `with {` (or `assert {`) on the next line, holding only
+// `key: "value"` pairs: the import attributes js-beautify breaks apart.
+const BROKEN_IMPORT_ATTRIBUTES =
+  /(\b(?:from|import)[ \t]*(?:"[^"\r\n]*"|'[^'\r\n]*'))\r?\n[ \t]*(with|assert) \{((?:\s*(?:[\w$]+|"[^"\r\n]*"|'[^'\r\n]*')\s*:\s*(?:"[^"\r\n]*"|'[^'\r\n]*')\s*,?)+)\s*\}/g;
+const IMPORT_ATTRIBUTE = /([\w$]+|"[^"]*"|'[^']*')\s*:\s*("[^"]*"|'[^']*')/g;
+
+function joinImportAttributes(code: string): string {
+  return code.replace(BROKEN_IMPORT_ATTRIBUTES, (_match, head: string, word: string, body: string) => {
+    const pairs = [...body.matchAll(IMPORT_ATTRIBUTE)].map((pair) => `${pair[1]}: ${pair[2]}`);
+    return `${head} ${word} { ${pairs.join(', ')} }`;
+  });
+}
+
 /**
  * Run js-beautify for the given family on a slice of source text.
  * js-beautify itself throws on malformed input; we let that propagate so the
@@ -435,9 +448,9 @@ function runBeautifier(family: Family, source: string, resolved: ResolvedOptions
       const first = jsBeautify(source, options);
       // A leading `?` or `:` is moved to the line end, and only the next run then
       // sees the lines it can join: take that run now.
-      return first !== source && /[ \t][?:]\r?\n/.test(first)
-        ? jsBeautify(first, options)
-        : first;
+      const settled =
+        first !== source && /[ \t][?:]\r?\n/.test(first) ? jsBeautify(first, options) : first;
+      return joinImportAttributes(settled);
     }
     case 'json':
       // Fast, comment-preserving JSON/JSONC path (jsonc-parser). Idempotent in a
