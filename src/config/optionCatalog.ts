@@ -296,6 +296,17 @@ export const OPTION_CATALOG: readonly OptionEntry[] = [
       'Break chained method calls across lines (js-beautify break_chained_methods).'
   },
   {
+    settingKey: 'tidy.unindent_chained_methods',
+    engine: 'jsbeautify',
+    engineKey: 'unindent_chained_methods',
+    type: 'boolean',
+    default: false,
+    languages: JSBEAUTIFY_JS_LANGS,
+    scope: 'language-overridable',
+    description:
+      'Do not indent the lines of a broken method chain (js-beautify unindent_chained_methods). It has an effect only when tidy.break_chained_methods is on.'
+  },
+  {
     settingKey: 'tidy.keep_array_indentation',
     engine: 'jsbeautify',
     engineKey: 'keep_array_indentation',
@@ -386,6 +397,18 @@ export const OPTION_CATALOG: readonly OptionEntry[] = [
     description:
       'Put spaces around selector combinators, e.g. a > b (js-beautify space_around_combinator).'
   },
+  {
+    settingKey: 'tidy.css.brace_style',
+    engine: 'jsbeautify',
+    engineKey: 'css_brace_style',
+    type: 'string',
+    default: 'collapse',
+    enum: ['collapse', 'expand'],
+    languages: CSS_LANGS,
+    scope: 'language-overridable',
+    description:
+      'Where the opening brace of a CSS, SCSS, LESS or Vue <style> rule goes: collapse keeps it on the selector line, expand puts it on its own line (js-beautify brace_style). It is separate from tidy.brace_style, which is for JavaScript.'
+  },
 
   // --- js-beautify: HTML-specific ------------------------------------------
   {
@@ -398,6 +421,50 @@ export const OPTION_CATALOG: readonly OptionEntry[] = [
     scope: 'language-overridable',
     description:
       'Indent <head> and <body> sections inside <html> (js-beautify indent_inner_html).'
+  },
+  {
+    settingKey: 'tidy.indent_head_inner_html',
+    engine: 'jsbeautify',
+    engineKey: 'indent_head_inner_html',
+    type: 'boolean',
+    default: true,
+    languages: HTML_LANGS,
+    scope: 'language-overridable',
+    description:
+      'Indent the content of <head> when tidy.indent_inner_html is on (js-beautify indent_head_inner_html). With indent_inner_html off it has no effect.'
+  },
+  {
+    settingKey: 'tidy.indent_body_inner_html',
+    engine: 'jsbeautify',
+    engineKey: 'indent_body_inner_html',
+    type: 'boolean',
+    default: true,
+    languages: HTML_LANGS,
+    scope: 'language-overridable',
+    description:
+      'Indent the content of <body> when tidy.indent_inner_html is on (js-beautify indent_body_inner_html). With indent_inner_html off it has no effect.'
+  },
+  {
+    settingKey: 'tidy.wrap_attributes_min_attrs',
+    engine: 'jsbeautify',
+    engineKey: 'wrap_attributes_min_attrs',
+    type: 'integer',
+    default: 2,
+    languages: HTML_LANGS,
+    scope: 'language-overridable',
+    description:
+      'Minimum number of attributes before a tag is wrapped (js-beautify wrap_attributes_min_attrs). It applies only to the force wrap modes of tidy.wrap_attributes (force, force-aligned, force-expand-multiline); a value below 1 is not used.'
+  },
+  {
+    settingKey: 'tidy.extra_liners',
+    engine: 'jsbeautify',
+    engineKey: 'extra_liners',
+    type: 'string-list',
+    default: ['head', 'body', '/html'],
+    languages: HTML_LANGS,
+    scope: 'language-overridable',
+    description:
+      'Tags that get a blank line before them (js-beautify extra_liners). This list REPLACES the default head, body, /html; an empty list means no forced blank lines. Tag names only, with a leading slash allowed for a closing tag such as "/html". Invalid entries are ignored and listed in Show Effective Configuration.'
   },
   {
     settingKey: 'tidy.indent_scripts',
@@ -577,6 +644,29 @@ export const OPTION_CATALOG: readonly OptionEntry[] = [
     scope: 'language-overridable',
     description:
       "How an object literal written with a line break after its opening brace is printed: 'preserve' keeps it expanded, 'collapse' joins it onto one line when it fits (Prettier objectWrap). Applies to TypeScript, TSX, JSX and a JavaScript file that contains JSX; it has no effect on JavaScript that js-beautify prints. Stylistic only; does not change the AST."
+  },
+  {
+    settingKey: 'tidy.prettier.experimentalTernaries',
+    engine: 'prettier',
+    engineKey: 'experimentalTernaries',
+    type: 'boolean',
+    default: false,
+    languages: PRETTIER_LANGS,
+    scope: 'language-overridable',
+    description:
+      'Print ternaries in Prettier experimental style (experimentalTernaries): the condition and the branches are laid out on separate lines in a different shape. Applies to TypeScript, TSX, JSX and a JavaScript file that contains JSX; it has no effect on JavaScript that js-beautify prints. Stylistic only; does not change the AST. Prettier flags this option as experimental, so its layout may change between Prettier releases.'
+  },
+  {
+    settingKey: 'tidy.prettier.experimentalOperatorPosition',
+    engine: 'prettier',
+    engineKey: 'experimentalOperatorPosition',
+    type: 'string',
+    default: 'end',
+    enum: ['start', 'end'],
+    languages: PRETTIER_LANGS,
+    scope: 'language-overridable',
+    description:
+      "Where a binary operator goes when a long expression breaks across lines: 'end' keeps it at the end of the line, 'start' moves it to the beginning of the next line (Prettier experimentalOperatorPosition). Applies to TypeScript, TSX, JSX and a JavaScript file that contains JSX; it has no effect on JavaScript that js-beautify prints. Stylistic only; does not change the AST."
   }
   // NOTE: Prettier's `quoteProps` is intentionally NOT exposed. Changing an
   // object key from `a` to `"a"` switches its babel AST node from Identifier to

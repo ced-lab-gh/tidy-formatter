@@ -1102,7 +1102,7 @@ describe('config/prettierrc : singleAttributePerLine and objectWrap (OPTIONS-6)'
     }
   });
 
-  it('the allow-list is exactly twelve keys: nothing else became readable', () => {
+  it('the allow-list is exactly fourteen keys: nothing else became readable', () => {
     const everything: Record<string, unknown> = {
       printWidth: 80,
       tabWidth: 2,
@@ -1115,11 +1115,13 @@ describe('config/prettierrc : singleAttributePerLine and objectWrap (OPTIONS-6)'
       bracketSameLine: true,
       arrowParens: 'always',
       singleAttributePerLine: true,
-      objectWrap: 'preserve'
+      objectWrap: 'preserve',
+      experimentalTernaries: true,
+      experimentalOperatorPosition: 'start'
     };
     const { warnings } = mapFor(everything);
-    assert.deepEqual(warnings, [], 'all twelve are honoured');
-    for (const key of ['quoteProps', 'parser', 'plugins', 'endOfLine', 'proseWrap', 'experimentalTernaries']) {
+    assert.deepEqual(warnings, [], 'all fourteen are honoured');
+    for (const key of ['quoteProps', 'parser', 'plugins', 'endOfLine', 'proseWrap', 'rangeStart']) {
       const { values, warnings: dropped } = mapFor({ [key]: 'x' });
       assert.deepEqual(values, {}, key);
       assert.equal(dropped.length, 1, key);

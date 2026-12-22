@@ -196,6 +196,12 @@ function mapJsOptions(resolved: ResolvedOptions): JSBeautifyOptions {
     options.break_chained_methods = breakChained;
   }
 
+  // Only has an effect while break_chained_methods is on (js-beautify).
+  const unindentChained = readBoolean(engine, 'unindent_chained_methods');
+  if (unindentChained !== undefined) {
+    options.unindent_chained_methods = unindentChained;
+  }
+
   const keepArrayIndentation = readBoolean(engine, 'keep_array_indentation');
   if (keepArrayIndentation !== undefined) {
     options.keep_array_indentation = keepArrayIndentation;
@@ -240,6 +246,13 @@ function mapCssOptions(resolved: ResolvedOptions): CSSBeautifyOptions {
   const spaceAroundCombinator = readBoolean(engine, 'space_around_combinator');
   if (spaceAroundCombinator !== undefined) {
     options.space_around_combinator = spaceAroundCombinator;
+  }
+
+  // Its own key: tidy.brace_style is the JavaScript option and shares engineOptions.
+  const cssBraceStyle = readString(engine, 'css_brace_style');
+  if (cssBraceStyle === 'collapse' || cssBraceStyle === 'expand') {
+    // Missing from the installed css typings, though js-beautify reads it.
+    (options as CSSBeautifyOptions & { brace_style?: string }).brace_style = cssBraceStyle;
   }
 
   return options;
@@ -372,6 +385,32 @@ function mapHtmlOptions(resolved: ResolvedOptions, source: string): HTMLBeautify
   const indentInnerHtml = readBoolean(engine, 'indent_inner_html');
   if (indentInnerHtml !== undefined) {
     options.indent_inner_html = indentInnerHtml;
+  }
+
+  // Both only take effect when indent_inner_html is on (js-beautify).
+  const indentHeadInnerHtml = readBoolean(engine, 'indent_head_inner_html');
+  if (indentHeadInnerHtml !== undefined) {
+    options.indent_head_inner_html = indentHeadInnerHtml;
+  }
+
+  const indentBodyInnerHtml = readBoolean(engine, 'indent_body_inner_html');
+  if (indentBodyInnerHtml !== undefined) {
+    options.indent_body_inner_html = indentBodyInnerHtml;
+  }
+
+  // Only the force wrap modes read this (js-beautify); a whole number of 1 or more.
+  const minAttrs = readNumber(engine, 'wrap_attributes_min_attrs');
+  if (minAttrs !== undefined && Number.isInteger(minAttrs) && minAttrs >= 1) {
+    // Missing from the installed js-beautify typings, though the engine reads it.
+    (options as HTMLBeautifyOptions & { wrap_attributes_min_attrs?: number }).wrap_attributes_min_attrs =
+      minAttrs;
+  }
+
+  // REPLACES js-beautify's list (head, body, /html), so the user's list is the whole
+  // list: [] means no forced blank lines. Invalid entries are dropped by the sanitizer.
+  const liners = engine.extra_liners;
+  if (Array.isArray(liners)) {
+    options.extra_liners = sanitizeTagList('extra_liners', liners).tags as string[];
   }
 
   const indentScripts = readString(engine, 'indent_scripts');

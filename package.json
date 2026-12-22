@@ -7,7 +7,7 @@
   "license": "MIT",
   "icon": "media/icon.png",
   "pricing": "Free",
-  "qna": "marketplace",
+  "qna": "https://github.com/ced-lab-gh/tidy-formatter/issues",
   "galleryBanner": {
     "color": "#168F7D",
     "theme": "dark"
@@ -41,7 +41,8 @@
   "main": "./dist/extension.js",
   "capabilities": {
     "untrustedWorkspaces": {
-      "supported": true
+      "supported": "limited",
+      "description": "In Restricted Mode Tidy formats with your user and built-in settings only. Project files (.editorconfig, .jsbeautifyrc, Prettier config, .soukformatrc, .soukformatignore) are read once you trust the workspace."
     },
     "virtualWorkspaces": {
       "supported": true
@@ -429,11 +430,19 @@
             "description": "Break chained method calls across lines (js-beautify break_chained_methods).",
             "markdownDescription": "Break chained method calls across lines (js-beautify break_chained_methods).\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
           },
+          "tidy.unindent_chained_methods": {
+            "type": "boolean",
+            "default": false,
+            "scope": "language-overridable",
+            "description": "Do not indent the lines of a broken method chain (js-beautify unindent_chained_methods). It has an effect only when tidy.break_chained_methods is on.",
+            "markdownDescription": "Do not indent the lines of a broken method chain (js-beautify unindent_chained_methods). It has an effect only when tidy.break_chained_methods is on.\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings).",
+            "order": 6
+          },
           "tidy.keep_array_indentation": {
             "type": "boolean",
             "default": false,
             "scope": "language-overridable",
-            "order": 6,
+            "order": 7,
             "description": "Preserve array element indentation as authored (js-beautify keep_array_indentation).",
             "markdownDescription": "Preserve array element indentation as authored (js-beautify keep_array_indentation).\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
           },
@@ -441,7 +450,7 @@
             "type": "boolean",
             "default": false,
             "scope": "language-overridable",
-            "order": 7,
+            "order": 8,
             "description": "Put commas at the start of the next line rather than the end (js-beautify comma_first).",
             "markdownDescription": "Put commas at the start of the next line rather than the end (js-beautify comma_first).\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
           },
@@ -454,7 +463,7 @@
               "preserve-newline"
             ],
             "scope": "language-overridable",
-            "order": 8,
+            "order": 9,
             "description": "Where line-breaking operators are placed relative to the newline (js-beautify operator_position).",
             "markdownDescription": "Where line-breaking operators are placed relative to the newline (js-beautify operator_position).\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
           },
@@ -462,7 +471,7 @@
             "type": "boolean",
             "default": true,
             "scope": "language-overridable",
-            "order": 9,
+            "order": 10,
             "description": "Put a space between if, for, while or switch and its opening parenthesis: if (a) when on, if(a) when off (js-beautify space_before_conditional). It has no effect on CSS, HTML or JSON, nor on TypeScript, TSX, JSX or a JavaScript file that contains JSX: Prettier always prints if (a).",
             "markdownDescription": "Put a space between if, for, while or switch and its opening parenthesis: if (a) when on, if(a) when off (js-beautify space_before_conditional). It has no effect on CSS, HTML or JSON, nor on TypeScript, TSX, JSX or a JavaScript file that contains JSX: Prettier always prints if (a).\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
           },
@@ -470,7 +479,7 @@
             "type": "boolean",
             "default": false,
             "scope": "language-overridable",
-            "order": 10,
+            "order": 11,
             "description": "JSLint-style output for JavaScript (js-beautify jslint_happy): a space after the function keyword of an anonymous function, and case labels level with their switch instead of indented under it. It has no effect on CSS, HTML or JSON, nor on TypeScript, TSX, JSX or a JavaScript file that contains JSX: Prettier prints those with its own style.",
             "markdownDescription": "JSLint-style output for JavaScript (js-beautify jslint_happy): a space after the function keyword of an anonymous function, and case labels level with their switch instead of indented under it. It has no effect on CSS, HTML or JSON, nor on TypeScript, TSX, JSX or a JavaScript file that contains JSX: Prettier prints those with its own style.\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
           }
@@ -503,6 +512,18 @@
             "order": 3,
             "description": "Put spaces around selector combinators, e.g. a > b (js-beautify space_around_combinator).",
             "markdownDescription": "Put spaces around selector combinators, e.g. a > b (js-beautify space_around_combinator).\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
+          },
+          "tidy.css.brace_style": {
+            "type": "string",
+            "default": "collapse",
+            "enum": [
+              "collapse",
+              "expand"
+            ],
+            "scope": "language-overridable",
+            "description": "Where the opening brace of a CSS, SCSS, LESS or Vue <style> rule goes: collapse keeps it on the selector line, expand puts it on its own line (js-beautify brace_style). It is separate from tidy.brace_style, which is for JavaScript.",
+            "markdownDescription": "Where the opening brace of a CSS, SCSS, LESS or Vue <style> rule goes: collapse keeps it on the selector line, expand puts it on its own line (js-beautify brace_style). It is separate from tidy.brace_style, which is for JavaScript.\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings).",
+            "order": 4
           }
         }
       },
@@ -536,13 +557,38 @@
             "description": "Indent size for wrapped HTML attributes (js-beautify wrap_attributes_indent_size).",
             "markdownDescription": "Indent size for wrapped HTML attributes (js-beautify wrap_attributes_indent_size).\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
           },
+          "tidy.wrap_attributes_min_attrs": {
+            "type": "integer",
+            "default": 2,
+            "minimum": 1,
+            "scope": "language-overridable",
+            "description": "Minimum number of attributes before a tag is wrapped (js-beautify wrap_attributes_min_attrs). It applies only to the force wrap modes of tidy.wrap_attributes (force, force-aligned, force-expand-multiline); a value below 1 is not used.",
+            "markdownDescription": "Minimum number of attributes before a tag is wrapped (js-beautify wrap_attributes_min_attrs). It applies only to the force wrap modes of tidy.wrap_attributes (force, force-aligned, force-expand-multiline); a value below 1 is not used.\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings).",
+            "order": 3
+          },
           "tidy.indent_inner_html": {
             "type": "boolean",
             "default": false,
             "scope": "language-overridable",
-            "order": 3,
+            "order": 4,
             "description": "Indent <head> and <body> sections inside <html> (js-beautify indent_inner_html).",
             "markdownDescription": "Indent <head> and <body> sections inside <html> (js-beautify indent_inner_html).\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
+          },
+          "tidy.indent_head_inner_html": {
+            "type": "boolean",
+            "default": true,
+            "scope": "language-overridable",
+            "description": "Indent the content of <head> when tidy.indent_inner_html is on (js-beautify indent_head_inner_html). With indent_inner_html off it has no effect.",
+            "markdownDescription": "Indent the content of <head> when tidy.indent_inner_html is on (js-beautify indent_head_inner_html). With indent_inner_html off it has no effect.\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings).",
+            "order": 5
+          },
+          "tidy.indent_body_inner_html": {
+            "type": "boolean",
+            "default": true,
+            "scope": "language-overridable",
+            "description": "Indent the content of <body> when tidy.indent_inner_html is on (js-beautify indent_body_inner_html). With indent_inner_html off it has no effect.",
+            "markdownDescription": "Indent the content of <body> when tidy.indent_inner_html is on (js-beautify indent_body_inner_html). With indent_inner_html off it has no effect.\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings).",
+            "order": 6
           },
           "tidy.indent_scripts": {
             "type": "string",
@@ -553,7 +599,7 @@
               "normal"
             ],
             "scope": "language-overridable",
-            "order": 4,
+            "order": 7,
             "description": "How <script>/<style> contents are indented inside HTML (js-beautify indent_scripts).",
             "markdownDescription": "How <script>/<style> contents are indented inside HTML (js-beautify indent_scripts).\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
           },
@@ -568,7 +614,7 @@
             "uniqueItems": true,
             "maxItems": 128,
             "scope": "language-overridable",
-            "order": 5,
+            "order": 8,
             "description": "Extra HTML tag names whose content is left exactly as written, for example [\"code\", \"my-snippet\"] (js-beautify content_unformatted). They are added to the tags that are always preserved (pre, textarea, xmp, listing, plaintext), which stay whatever you write. Tag names only: letters, digits, hyphens and underscores. Invalid entries are ignored and listed in Show Effective Configuration.",
             "markdownDescription": "Extra HTML tag names whose content is left exactly as written, for example [\"code\", \"my-snippet\"] (js-beautify content_unformatted). They are added to the tags that are always preserved (pre, textarea, xmp, listing, plaintext), which stay whatever you write. Tag names only: letters, digits, hyphens and underscores. Invalid entries are ignored and listed in Show Effective Configuration.\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
           },
@@ -583,7 +629,7 @@
             "uniqueItems": true,
             "maxItems": 128,
             "scope": "language-overridable",
-            "order": 6,
+            "order": 9,
             "description": "Extra HTML tag names printed inline, like span: no line break is added before them, for example [\"my_badge\"] (js-beautify inline). They are added to the built-in inline elements, which always stay. Tag names only: letters, digits, hyphens and underscores. Invalid entries are ignored and listed in Show Effective Configuration.",
             "markdownDescription": "Extra HTML tag names printed inline, like span: no line break is added before them, for example [\"my_badge\"] (js-beautify inline). They are added to the built-in inline elements, which always stay. Tag names only: letters, digits, hyphens and underscores. Invalid entries are ignored and listed in Show Effective Configuration.\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
           },
@@ -598,9 +644,28 @@
             "uniqueItems": true,
             "maxItems": 128,
             "scope": "language-overridable",
-            "order": 7,
+            "order": 10,
             "description": "Extra HTML tag names printed as void elements, like br and img: tags that never have a closing tag, for example [\"my-icon\"] (js-beautify void_elements). They are added to the standard HTML void elements, which always stay. Tag names only: letters, digits, hyphens and underscores; elements whose text must stay as written (pre, textarea, xmp, listing, plaintext, script, style) are refused. Invalid entries are ignored and listed in Show Effective Configuration.",
             "markdownDescription": "Extra HTML tag names printed as void elements, like br and img: tags that never have a closing tag, for example [\"my-icon\"] (js-beautify void_elements). They are added to the standard HTML void elements, which always stay. Tag names only: letters, digits, hyphens and underscores; elements whose text must stay as written (pre, textarea, xmp, listing, plaintext, script, style) are refused. Invalid entries are ignored and listed in Show Effective Configuration.\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
+          },
+          "tidy.extra_liners": {
+            "type": "array",
+            "default": [
+              "head",
+              "body",
+              "/html"
+            ],
+            "items": {
+              "type": "string",
+              "pattern": "^/?[A-Za-z][A-Za-z0-9_-]*$",
+              "patternErrorMessage": "A tag name: a letter, then letters, digits, hyphens or underscores."
+            },
+            "uniqueItems": true,
+            "maxItems": 128,
+            "scope": "language-overridable",
+            "description": "Tags that get a blank line before them (js-beautify extra_liners). This list REPLACES the default head, body, /html; an empty list means no forced blank lines. Tag names only, with a leading slash allowed for a closing tag such as \"/html\". Invalid entries are ignored and listed in Show Effective Configuration.",
+            "markdownDescription": "Tags that get a blank line before them (js-beautify extra_liners). This list REPLACES the default head, body, /html; an empty list means no forced blank lines. Tag names only, with a leading slash allowed for a closing tag such as \"/html\". Invalid entries are ignored and listed in Show Effective Configuration.\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings).",
+            "order": 11
           }
         }
       },
@@ -701,6 +766,26 @@
             "order": 10,
             "description": "How an object literal written with a line break after its opening brace is printed: 'preserve' keeps it expanded, 'collapse' joins it onto one line when it fits (Prettier objectWrap). Applies to TypeScript, TSX, JSX and a JavaScript file that contains JSX; it has no effect on JavaScript that js-beautify prints. Stylistic only; does not change the AST.",
             "markdownDescription": "How an object literal written with a line break after its opening brace is printed: 'preserve' keeps it expanded, 'collapse' joins it onto one line when it fits (Prettier objectWrap). Applies to TypeScript, TSX, JSX and a JavaScript file that contains JSX; it has no effect on JavaScript that js-beautify prints. Stylistic only; does not change the AST.\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
+          },
+          "tidy.prettier.experimentalTernaries": {
+            "type": "boolean",
+            "default": false,
+            "scope": "language-overridable",
+            "description": "Print ternaries in Prettier experimental style (experimentalTernaries): the condition and the branches are laid out on separate lines in a different shape. Applies to TypeScript, TSX, JSX and a JavaScript file that contains JSX; it has no effect on JavaScript that js-beautify prints. Stylistic only; does not change the AST. Prettier flags this option as experimental, so its layout may change between Prettier releases.",
+            "markdownDescription": "Print ternaries in Prettier experimental style (experimentalTernaries): the condition and the branches are laid out on separate lines in a different shape. Applies to TypeScript, TSX, JSX and a JavaScript file that contains JSX; it has no effect on JavaScript that js-beautify prints. Stylistic only; does not change the AST. Prettier flags this option as experimental, so its layout may change between Prettier releases.\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings).",
+            "order": 11
+          },
+          "tidy.prettier.experimentalOperatorPosition": {
+            "type": "string",
+            "default": "end",
+            "enum": [
+              "start",
+              "end"
+            ],
+            "scope": "language-overridable",
+            "description": "Where a binary operator goes when a long expression breaks across lines: 'end' keeps it at the end of the line, 'start' moves it to the beginning of the next line (Prettier experimentalOperatorPosition). Applies to TypeScript, TSX, JSX and a JavaScript file that contains JSX; it has no effect on JavaScript that js-beautify prints. Stylistic only; does not change the AST.",
+            "markdownDescription": "Where a binary operator goes when a long expression breaks across lines: 'end' keeps it at the end of the line, 'start' moves it to the beginning of the next line (Prettier experimentalOperatorPosition). Applies to TypeScript, TSX, JSX and a JavaScript file that contains JSX; it has no effect on JavaScript that js-beautify prints. Stylistic only; does not change the AST.\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings).",
+            "order": 12
           }
         }
       },

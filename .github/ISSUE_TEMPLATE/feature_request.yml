@@ -1,0 +1,35 @@
+name: Feature request
+description: Suggest a setting, a language, or a behaviour change
+title: "[feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: The formatting situation you are in today, with a small example if possible.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behaviour
+      description: What Tidy should do. For a setting, the name and the values you have in mind.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+      description: Other tools, settings, or workarounds.
+
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Project rules
+      description: Tidy never writes a file it cannot prove equivalent, has no save hooks, sends no telemetry, and makes no network calls. Proposals must fit those rules.
+      options:
+        - label: My proposal keeps these rules.
+          required: true
