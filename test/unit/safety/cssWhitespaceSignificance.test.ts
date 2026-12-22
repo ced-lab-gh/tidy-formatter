@@ -333,9 +333,10 @@ describe('safety/guard : pre-line draws newlines and collapses spaces', () => {
       `<div ${PRE_LINE}>alpha\n    beta</div>`
     ],
     [
+      // Between blocks: between inline elements that node is a drawn space.
       'a whitespace-only node with no break, dropped',
-      `<div ${PRE_LINE}><b>a</b>   <b>b</b></div>`,
-      `<div ${PRE_LINE}><b>a</b><b>b</b></div>`
+      `<div ${PRE_LINE}><p>a</p>   <p>b</p></div>`,
+      `<div ${PRE_LINE}><p>a</p><p>b</p></div>`
     ]
   ];
   for (const [name, before, after] of ACCEPTED) {

@@ -22,6 +22,7 @@ import { css as cssBeautify, html as htmlBeautify, js as jsBeautify } from 'js-b
 import type { CSSBeautifyOptions, HTMLBeautifyOptions, JSBeautifyOptions } from 'js-beautify';
 import type { Engine, FormatRequest, LangId, ResolvedOptions } from '../types';
 import { htmlPreformattedTags } from '../safety/htmlPreformatted';
+import { BLOCK_ELEMENTS, UNRENDERED_ELEMENTS } from '../safety/inlineJoins';
 import { sanitizeTagList } from '../config/tagList';
 import { formatJson } from './jsonFormatter';
 import { postProcess } from './postProcess';
@@ -276,6 +277,34 @@ export const STANDARD_VOID_ELEMENTS: readonly string[] = Object.freeze([
   'isindex'
 ]);
 
+/**
+ * js-beautify's own default `inline` list (1.15.4), restated because passing the
+ * option REPLACES it. Pinned to the installed js-beautify by a unit test.
+ */
+export const STANDARD_INLINE_ELEMENTS: readonly string[] = Object.freeze(
+  ('a abbr area audio b bdi bdo br button canvas cite code data datalist del dfn em embed i ' +
+    'iframe img input ins kbd keygen label map mark math meter noscript object output progress q ' +
+    'ruby s samp select small span strong sub sup svg template textarea time u var video wbr text ' +
+    'acronym big strike tt').split(' ')
+);
+
+// Drawn inline by the browser, missing from the list above: a line break added
+// before one of them is a visible space.
+const MORE_INLINE_ELEMENTS = 'font nobr slot picture tspan textpath blink marquee rb rp rt rtc'.split(' ');
+
+/**
+ * Components written with a capital (`<Icon>`), lower-cased as js-beautify
+ * compares them. `<Table>` or `<Link>` are the HTML elements of that name.
+ */
+function componentTags(source: string): string[] {
+  const names = [...source.matchAll(/<([A-Z][^\s/<>]*)/g)]
+    .map((match) => match[1])
+    .filter((name) => /[a-z]/.test(name))
+    .map((name) => name.toLowerCase())
+    .filter((name) => !BLOCK_ELEMENTS.has(name) && !UNRENDERED_ELEMENTS.has(name));
+  return [...new Set(names)];
+}
+
 /** `base` followed by the entries of `extra` it does not already contain. */
 function addTags(base: readonly string[], extra: readonly string[]): string[] {
   return [...base, ...extra.filter((tag) => !base.includes(tag))];
@@ -291,9 +320,15 @@ const HTML_WRAP_ATTRIBUTES: ReadonlySet<string> = new Set([
   'preserve-aligned'
 ]);
 
-function mapHtmlOptions(resolved: ResolvedOptions): HTMLBeautifyOptions {
+function mapHtmlOptions(resolved: ResolvedOptions, source: string): HTMLBeautifyOptions {
   const engine = resolved.engineOptions;
   const options: HTMLBeautifyOptions = mapCoreOptions(resolved);
+
+  options.inline = addTags(STANDARD_INLINE_ELEMENTS, [
+    ...MORE_INLINE_ELEMENTS,
+    ...componentTags(source),
+    ...sanitizeTagList('inline_elements', engine.inline_elements).tags
+  ]);
 
   // SAFETY, not style: js-beautify's own default for `content_unformatted` is
   // ['pre', 'textarea'], so it REFLOWS <xmp>, <listing> and <plaintext> even
@@ -384,6 +419,19 @@ function familyFor(lang: LangId): Family {
   return family;
 }
 
+// `from "x"` then `with {` (or `assert {`) on the next line, holding only
+// `key: "value"` pairs: the import attributes js-beautify breaks apart.
+const BROKEN_IMPORT_ATTRIBUTES =
+  /(\b(?:from|import)[ \t]*(?:"[^"\r\n]*"|'[^'\r\n]*'))\r?\n[ \t]*(with|assert) \{((?:\s*(?:[\w$]+|"[^"\r\n]*"|'[^'\r\n]*')\s*:\s*(?:"[^"\r\n]*"|'[^'\r\n]*')\s*,?)+)\s*\}/g;
+const IMPORT_ATTRIBUTE = /([\w$]+|"[^"]*"|'[^']*')\s*:\s*("[^"]*"|'[^']*')/g;
+
+function joinImportAttributes(code: string): string {
+  return code.replace(BROKEN_IMPORT_ATTRIBUTES, (_match, head: string, word: string, body: string) => {
+    const pairs = [...body.matchAll(IMPORT_ATTRIBUTE)].map((pair) => `${pair[1]}: ${pair[2]}`);
+    return `${head} ${word} { ${pairs.join(', ')} }`;
+  });
+}
+
 /**
  * Run js-beautify for the given family on a slice of source text.
  * js-beautify itself throws on malformed input; we let that propagate so the
@@ -394,9 +442,16 @@ function runBeautifier(family: Family, source: string, resolved: ResolvedOptions
     case 'css':
       return cssBeautify(source, mapCssOptions(resolved));
     case 'html':
-      return htmlBeautify(source, mapHtmlOptions(resolved));
-    case 'js':
-      return jsBeautify(source, mapJsOptions(resolved));
+      return htmlBeautify(source, mapHtmlOptions(resolved, source));
+    case 'js': {
+      const options = mapJsOptions(resolved);
+      const first = jsBeautify(source, options);
+      // A leading `?` or `:` is moved to the line end, and only the next run then
+      // sees the lines it can join: take that run now.
+      const settled =
+        first !== source && /[ \t][?:]\r?\n/.test(first) ? jsBeautify(first, options) : first;
+      return joinImportAttributes(settled);
+    }
     case 'json':
       // Fast, comment-preserving JSON/JSONC path (jsonc-parser). Idempotent in a
       // single pass, so no fixed-point loop is needed for this family.

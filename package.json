@@ -553,7 +553,7 @@
             "description": "Extra HTML tag names whose content is left exactly as written, for example [\"code\", \"my-snippet\"] (js-beautify content_unformatted). They are added to the tags that are always preserved (pre, textarea, xmp, listing, plaintext), which stay whatever you write. Tag names only: letters, digits, hyphens and underscores. Invalid entries are ignored and listed in Show Effective Configuration.",
             "markdownDescription": "Extra HTML tag names whose content is left exactly as written, for example [\"code\", \"my-snippet\"] (js-beautify content_unformatted). They are added to the tags that are always preserved (pre, textarea, xmp, listing, plaintext), which stay whatever you write. Tag names only: letters, digits, hyphens and underscores. Invalid entries are ignored and listed in Show Effective Configuration.\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
           },
-          "tidy.void_elements": {
+          "tidy.inline_elements": {
             "type": "array",
             "default": [],
             "items": {
@@ -565,6 +565,21 @@
             "maxItems": 128,
             "scope": "language-overridable",
             "order": 6,
+            "description": "Extra HTML tag names printed inline, like span: no line break is added before them, for example [\"my_badge\"] (js-beautify inline). They are added to the built-in inline elements, which always stay. Tag names only: letters, digits, hyphens and underscores. Invalid entries are ignored and listed in Show Effective Configuration.",
+            "markdownDescription": "Extra HTML tag names printed inline, like span: no line break is added before them, for example [\"my_badge\"] (js-beautify inline). They are added to the built-in inline elements, which always stay. Tag names only: letters, digits, hyphens and underscores. Invalid entries are ignored and listed in Show Effective Configuration.\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
+          },
+          "tidy.void_elements": {
+            "type": "array",
+            "default": [],
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+              "patternErrorMessage": "A tag name: a letter, then letters, digits, hyphens or underscores."
+            },
+            "uniqueItems": true,
+            "maxItems": 128,
+            "scope": "language-overridable",
+            "order": 7,
             "description": "Extra HTML tag names printed as void elements, like br and img: tags that never have a closing tag, for example [\"my-icon\"] (js-beautify void_elements). They are added to the standard HTML void elements, which always stay. Tag names only: letters, digits, hyphens and underscores; elements whose text must stay as written (pre, textarea, xmp, listing, plaintext, script, style) are refused. Invalid entries are ignored and listed in Show Effective Configuration.",
             "markdownDescription": "Extra HTML tag names printed as void elements, like br and img: tags that never have a closing tag, for example [\"my-icon\"] (js-beautify void_elements). They are added to the standard HTML void elements, which always stay. Tag names only: letters, digits, hyphens and underscores; elements whose text must stay as written (pre, textarea, xmp, listing, plaintext, script, style) are refused. Invalid entries are ignored and listed in Show Effective Configuration.\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
           }

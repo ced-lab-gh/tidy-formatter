@@ -53,15 +53,6 @@ export function isTemplateProtected(lang: LangId): boolean {
 const ISLAND_PATTERN = /\{\{[\s\S]*?\}\}|\{%[\s\S]*?%\}|<%[\s\S]*?%>/g;
 
 /**
- * A fresh matcher for ISLAND_PATTERN. A /g regex carries `lastIndex` state, so a
- * shared instance driven by `exec` would leak position between calls and make
- * this module non-reentrant; every scan gets its own.
- */
-function islandMatcher(): RegExp {
-  return new RegExp(ISLAND_PATTERN.source, 'g');
-}
-
-/**
  * A captured island and the placeholder token that temporarily stands in for it.
  */
 export interface TemplateIsland {
@@ -252,10 +243,50 @@ export interface TemplateIslandSpan {
   readonly end: number;
 }
 
+const ISLAND_CLOSERS: Readonly<Record<string, string>> = { '{{': '}}', '{%': '%}', '<%': '%>' };
+
+// Template comments hold prose: an apostrophe there opens no string.
+const COMMENT_OPENER = /\{\{~?!|<%#/y;
+
+/** The quote closing the string opened at `at`, on the same line, or -1. */
+function stringEnd(html: string, at: number): number {
+  for (let i = at + 1; i < html.length && html[i] !== '\n'; i += 1) {
+    if (html[i] === '\\') {
+      i += 1;
+    } else if (html[i] === html[at]) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+/**
+ * Where the island opened at `at` ends: the first closer outside a string. It is
+ * never before `firstEnd` (the first closer at all), so it can only protect more;
+ * with no closer outside a string before the next island, `firstEnd` stands.
+ */
+function islandEnd(html: string, at: number, closer: string, firstEnd: number): number {
+  COMMENT_OPENER.lastIndex = at;
+  if (COMMENT_OPENER.test(html)) {
+    return firstEnd;
+  }
+  for (let i = at + 2; i < html.length; i += 1) {
+    if (html[i] === '"' || html[i] === "'") {
+      const end = stringEnd(html, i);
+      i = end === -1 ? i : end;
+    } else if (html.startsWith(closer, i)) {
+      return i + closer.length;
+    } else if (i >= firstEnd && ISLAND_CLOSERS[html.slice(i, i + 2)] !== undefined) {
+      break;
+    }
+  }
+  return firstEnd;
+}
+
 /**
  * Every {{ }} / {% %} / <% %> island in `html`, as byte spans in document order.
  * Matches are non-overlapping and sorted by construction (a single left-to-right
- * regex scan), which is exactly what maskTemplateIslandSpans requires.
+ * scan), which is exactly what maskTemplateIslandSpans requires.
  *
  * SEPARATED FROM THE MASKING ON PURPOSE (the island scope fix): an island is a
  * DOCUMENT-LEVEL byte span. A selection whose boundary falls between `<%` and
@@ -268,11 +299,22 @@ export function findHtmlTemplateIslandSpans(
   html: string
 ): readonly TemplateIslandSpan[] {
   const spans: TemplateIslandSpan[] = [];
-  const matcher = islandMatcher();
-  let match = matcher.exec(html);
+  const openers = /\{\{|\{%|<%/g;
+  // Kinds with no closer left: remembered, so unclosed openers stay linear.
+  const exhausted = new Set<string>();
+  let match = openers.exec(html);
   while (match !== null) {
-    spans.push({ start: match.index, end: match.index + match[0].length });
-    match = matcher.exec(html);
+    const closer = ISLAND_CLOSERS[match[0]];
+    const first = exhausted.has(closer) ? -1 : html.indexOf(closer, match.index + 2);
+    if (first === -1) {
+      exhausted.add(closer);
+      openers.lastIndex = match.index + 1;
+    } else {
+      const end = islandEnd(html, match.index, closer, first + closer.length);
+      spans.push({ start: match.index, end });
+      openers.lastIndex = end;
+    }
+    match = openers.exec(html);
   }
   return spans;
 }

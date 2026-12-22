@@ -54,6 +54,7 @@ import {
   significanceOf,
   type WhitespaceContext
 } from './htmlWhitespace';
+import { INLINE_JOINS_REASON, renderedJoins, type JoinNode } from './inlineJoins';
 import {
   isSupportedTemplateBlock,
   skeletonSegments,
@@ -594,12 +595,35 @@ export function jsxBoundaryFingerprintOfSource(code: string, lang?: LangId): str
   return jsxBoundaryFingerprint(parseJs(code, babelPluginsFor(lang)).program, code);
 }
 
+// What Babel says of `export const a: string;`, valid in a declaration file only.
+const AMBIENT_CONST_ERROR = 'Missing initializer in const declaration';
+const DTS_BABEL_PLUGINS: BabelPlugins = [
+  ['typescript', { dts: true }],
+  'decorators-legacy',
+  'decoratorAutoAccessors'
+];
+
+function failsAsAmbient(code: string, plugins: BabelPlugins): boolean {
+  try {
+    parseJs(code, plugins);
+    return false;
+  } catch (error: unknown) {
+    rethrowIfChunkLoadFailure(error);
+    return describeError(error).startsWith(AMBIENT_CONST_ERROR);
+  }
+}
+
 /**
  * Structural AST equality for JS/TS/JSX/TSX using @babel/parser, ignoring source
  * positions and comments (semantic equivalence modulo whitespace/style), plus a
  * JSX tag-boundary integrity check (see `jsxBoundaryFingerprint`).
  */
-export function astEqualJs(input: string, output: string, lang?: LangId): GuardVerdict {
+export function astEqualJs(
+  input: string,
+  output: string,
+  lang?: LangId,
+  plugins: BabelPlugins = babelPluginsFor(lang)
+): GuardVerdict {
   // ADD-11: acquire the verifier BEFORE any try/catch that maps parse errors to
   // rejected(...), and rethrow a ChunkLoadError from those catches anyway (see
   // rethrowIfChunkLoadFailure). A chunk LOAD failure must escape guard.check as
@@ -609,7 +633,6 @@ export function astEqualJs(input: string, output: string, lang?: LangId): GuardV
   // classification is the same on every path.
   requireGuardJsChunk();
 
-  const plugins = babelPluginsFor(lang);
   const jsxEnabled = plugins.some((plugin) => plugin === 'jsx');
 
   let inputParsed: ParsedJs;
@@ -617,6 +640,16 @@ export function astEqualJs(input: string, output: string, lang?: LangId): GuardV
     inputParsed = parseJs(input, plugins);
   } catch (error: unknown) {
     rethrowIfChunkLoadFailure(error);
+    // A declaration file: when BOTH sides fail for that reason alone, BOTH are
+    // read again in dts mode. One grammar for the two, so nothing else loosens.
+    if (
+      lang === 'typescript' &&
+      plugins !== DTS_BABEL_PLUGINS &&
+      describeError(error).startsWith(AMBIENT_CONST_ERROR) &&
+      failsAsAmbient(output, plugins)
+    ) {
+      return astEqualJs(input, output, lang, DTS_BABEL_PLUGINS);
+    }
     // The original source did not parse. We cannot prove equivalence, so we are
     // conservative and refuse to apply (the file is left untouched upstream).
     return rejected(`input did not parse: ${describeError(error)}`);
@@ -939,11 +972,12 @@ interface CssShape {
  */
 function normalizeLessVariableAtRule(
   rawName: string,
-  rawParams: string | undefined
-): { name: string; params: string | undefined } {
-  // Only the compact form leaves a ":" embedded in the at-rule NAME with no
-  // separate params. A real at-rule (@media, @supports, ...) keeps its ":" in
-  // the params, never the name.
+  rawParams: string | undefined,
+  afterName: string,
+  hasBlock: boolean
+): { name: string; params: string | undefined; split: boolean } {
+  // Only the compact form leaves a ":" embedded in the at-rule NAME. A real
+  // at-rule (@media, @supports, ...) keeps its ":" in the params.
   //
   // "params are empty" is decided with CSS's whitespace set, not
   // `String.prototype.trim`'s: params consisting solely of, say, U+00A0 are NOT
@@ -952,13 +986,33 @@ function normalizeLessVariableAtRule(
   // canonicalisation, i.e. keep more shapes distinct, which is the safe
   // direction for a verifier.
   const colon = rawName.indexOf(':');
-  if (colon === -1 || (rawParams !== undefined && trimCssWhitespace(rawParams) !== '')) {
-    return { name: rawName, params: rawParams };
+  const rest = rawParams !== undefined && trimCssWhitespace(rawParams) !== '' ? rawParams : '';
+  if (colon === -1 || (rest !== '' && (colon === 0 || hasBlock))) {
+    return { name: rawName, params: rawParams, split: false };
   }
+  // `@l:1px solid red` is cut at its first space or paren: name "l:1px", params
+  // "solid red". The pieces are joined back with the white space between them, so
+  // the value compared is the source's own text after the colon.
   return {
     name: rawName.slice(0, colon),
-    params: rawName.slice(colon + 1)
+    params: rawName.slice(colon + 1) + (rest === '' ? '' : afterName + rest),
+    split: true
   };
+}
+
+// Sass at-rules whose parentheses take `$name: value` arguments, where the space
+// after the colon is free. Only right after `(` or `,`, outside strings.
+const SCSS_ARGUMENT_AT_RULES: ReadonlySet<string> = new Set([
+  'include',
+  'mixin',
+  'function',
+  'use',
+  'forward'
+]);
+const SCSS_NAMED_ARGUMENT = /([(,][ \t\n\r\f]*\$[\w-]+)[ \t\n\r\f]*:[ \t\n\r\f]*/g;
+
+function normalizeScssArguments(params: string): string {
+  return normalizeOutsideStrings(params, (span) => span.replace(SCSS_NAMED_ARGUMENT, '$1:'));
 }
 
 /**
@@ -977,6 +1031,7 @@ function cssShape(node: PostcssNode, lang: LangId): CssShape {
     params?: string;
     text?: string;
     nodes?: PostcssNode[];
+    variable?: boolean;
   };
 
   const shape: CssShape = { type: anyNode.type };
@@ -997,11 +1052,22 @@ function cssShape(node: PostcssNode, lang: LangId): CssShape {
     // compact and spaced LESS forms converge.
     const normalized =
       lang === 'less'
-        ? normalizeLessVariableAtRule(anyNode.name, anyNode.params)
-        : { name: anyNode.name, params: anyNode.params };
-    shape.name = normalizeCssText(normalized.name);
+        ? normalizeLessVariableAtRule(
+            anyNode.name,
+            anyNode.params,
+            (anyNode.raws as { afterName?: string }).afterName ?? '',
+            anyNode.nodes !== undefined
+          )
+        : { name: anyNode.name, params: anyNode.params, split: false };
+    // A LESS variable keeps a mark, so `@c: red` never compares equal to `@c red`.
+    const mark = lang === 'less' && (normalized.split || anyNode.variable) ? ':' : '';
+    shape.name = normalizeCssText(normalized.name) + mark;
     if (normalized.params !== undefined) {
-      shape.params = normalizeCssText(normalized.params);
+      const params = normalizeCssText(normalized.params);
+      shape.params =
+        lang === 'scss' && SCSS_ARGUMENT_AT_RULES.has(anyNode.name)
+          ? normalizeScssArguments(params)
+          : params;
     }
   } else {
     if (anyNode.value !== undefined) {
@@ -1123,7 +1189,7 @@ function asciiLowerCase(value: string): string {
  * JavaScript type matches, so it is not executable. parse5 lower-cases attribute
  * names already.
  */
-function scriptType(attrs: Array<{ name: string; value: string }> | undefined): {
+export function scriptType(attrs: Array<{ name: string; value: string }> | undefined): {
   type: string;
   fromLanguage: boolean;
 } {
@@ -1146,7 +1212,7 @@ function scriptType(attrs: Array<{ name: string; value: string }> | undefined): 
 // <script> types that carry JS to execute. Anything else (application/json,
 // importmap, application/ld+json, a template type, ...) is opaque data and is
 // compared as canonical JSON when it parses, else verbatim.
-const JS_SCRIPT_TYPES = new Set([
+export const JS_SCRIPT_TYPES = new Set([
   'text/javascript',
   'application/javascript',
   'text/ecmascript',
@@ -1438,9 +1504,10 @@ function treeDeclaresPreservingCss(node: Parse5Node): boolean {
   return false;
 }
 
-/** What one side of the comparison contributes: its shape and its CSS risk. */
+/** What one side of the comparison contributes: shape, drawn joins, CSS risk. */
 interface HtmlAnalysis {
   shape: HtmlShape;
+  joins: string;
   preservingCss: boolean;
 }
 
@@ -1458,6 +1525,7 @@ export function htmlTreeEqual(input: string, output: string): GuardVerdict {
     const root = (looksLikeDocument ? parseHtml(html) : parseHtmlFragment(html)) as unknown as Parse5Node;
     return {
       shape: htmlShape(root, undefined, undefined),
+      joins: renderedJoins(root as unknown as JoinNode),
       // The pre-filter is a proof of absence, not a heuristic: <style> is a
       // RAW TEXT element, so its body is a byte-for-byte substring of the
       // document (parse5 decodes no character reference inside it), and a
@@ -1501,6 +1569,11 @@ export function htmlTreeEqual(input: string, output: string): GuardVerdict {
   // one the input already had.
   if (inputShape.preservingCss || outputShape.preservingCss) {
     return rejected(EMBEDDED_CSS_WHITESPACE_REASON);
+  }
+  // Blank text nodes are dropped from the shape, but between two inline things
+  // they are drawn. An extra condition: it never turns a refusal into a pass.
+  if (inputShape.joins !== outputShape.joins) {
+    return rejected(INLINE_JOINS_REASON);
   }
   return EQUIVALENT;
 }

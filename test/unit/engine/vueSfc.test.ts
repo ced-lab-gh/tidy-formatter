@@ -138,9 +138,10 @@ describe('engine/vueSfc : Vue whitespace, duplicate attributes, chunk failures',
 
   it('leaves a template verbatim when the format would change how Vue renders it (V1, V2)', async () => {
     for (const body of [
-      '<div><MyBtn>A</MyBtn> <MyBtn>B</MyBtn></div>',
-      '<h2>Inbox<Badge :count="n" /></h2>',
-      '<div><Star /> <Star /> <Star /></div>'
+      // Lower-case unknown tags: a component written with a capital is printed inline.
+      '<div><mybtn>A</mybtn> <mybtn>B</mybtn></div>',
+      '<h2>Inbox<badge :count="n" /></h2>',
+      '<div><star /> <star /> <star /></div>'
     ]) {
       const input = `<template>\n${body}\n</template>\n`;
       assert.equal(await format(input), input, body);
@@ -149,9 +150,9 @@ describe('engine/vueSfc : Vue whitespace, duplicate attributes, chunk failures',
 
   it('still formats the styles when the template is left verbatim', async () => {
     const input =
-      '<template>\n<div><MyBtn>A</MyBtn> <MyBtn>B</MyBtn></div>\n</template>\n<style>\n.a{color:red}\n</style>\n';
+      '<template>\n<div><mybtn>A</mybtn> <mybtn>B</mybtn></div>\n</template>\n<style>\n.a{color:red}\n</style>\n';
     const output = await format(input);
-    assert.ok(output.startsWith('<template>\n<div><MyBtn>A</MyBtn> <MyBtn>B</MyBtn></div>\n</template>'));
+    assert.ok(output.startsWith('<template>\n<div><mybtn>A</mybtn> <mybtn>B</mybtn></div>\n</template>'));
     assert.ok(output.includes('color: red'));
     assert.equal(guard.check('vue', input, output).equivalent, true);
   });

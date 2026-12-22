@@ -422,7 +422,7 @@ export const OPTION_CATALOG: readonly OptionEntry[] = [
     description:
       'Indent size for wrapped HTML attributes (js-beautify wrap_attributes_indent_size).'
   },
-  // The two tag lists are ADDITIVE ONLY: what a user writes is added to the
+  // The tag lists are ADDITIVE ONLY: what a user writes is added to the
   // printer's built-in list, which is always kept (see ./tagList for why).
   {
     settingKey: 'tidy.content_unformatted',
@@ -434,6 +434,17 @@ export const OPTION_CATALOG: readonly OptionEntry[] = [
     scope: 'language-overridable',
     description:
       'Extra HTML tag names whose content is left exactly as written, for example ["code", "my-snippet"] (js-beautify content_unformatted). They are added to the tags that are always preserved (pre, textarea, xmp, listing, plaintext), which stay whatever you write. Tag names only: letters, digits, hyphens and underscores. Invalid entries are ignored and listed in Show Effective Configuration.'
+  },
+  {
+    settingKey: 'tidy.inline_elements',
+    engine: 'jsbeautify',
+    engineKey: 'inline_elements',
+    type: 'string-list',
+    default: [],
+    languages: HTML_LANGS,
+    scope: 'language-overridable',
+    description:
+      'Extra HTML tag names printed inline, like span: no line break is added before them, for example ["my_badge"] (js-beautify inline). They are added to the built-in inline elements, which always stay. Tag names only: letters, digits, hyphens and underscores. Invalid entries are ignored and listed in Show Effective Configuration.'
   },
   {
     settingKey: 'tidy.void_elements',

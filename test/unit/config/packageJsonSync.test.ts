@@ -122,6 +122,7 @@ const EXPECTED_SECTIONS: readonly { title: string; keys: readonly string[] }[] =
       'tidy.indent_scripts',
       // OPTIONS-6: the two additive tag lists
       'tidy.content_unformatted',
+      'tidy.inline_elements',
       'tidy.void_elements'
     ]
   },
@@ -269,7 +270,7 @@ describe('config/packageJsonSync : catalogue ⇄ package.json', () => {
     const lists = OPTION_CATALOG.filter((entry) => entry.type === 'string-list');
     assert.deepEqual(
       lists.map((entry) => entry.settingKey).sort(),
-      ['tidy.content_unformatted', 'tidy.void_elements']
+      ['tidy.content_unformatted', 'tidy.inline_elements', 'tidy.void_elements']
     );
     for (const entry of lists) {
       const prop = props[entry.settingKey];
