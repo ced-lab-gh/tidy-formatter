@@ -20,7 +20,13 @@
 // or requires it lazily, and is exercised by the integration suite plus
 // mock-driven unit tests.
 import type { LangId } from '../types';
-import { toConfigurationTarget, type WriteTarget } from './setDefaultFormatter';
+import {
+  findFormatterOverrides,
+  toConfigurationTarget,
+  writtenOverrideText,
+  type FormatterOverride,
+  type WriteTarget
+} from './setDefaultFormatter';
 // The shared, 'vscode'-free detail sanitizer: a settings-write failure can carry
 // a multi-line payload, which must never reach a notification verbatim.
 import { sanitizeDetail } from '../diagnostics/lastFormat';
@@ -307,15 +313,47 @@ export async function revertFormatOnSaveWrites(
   return { reverted, kept: [...decision.kept], failed };
 }
 
+/**
+ * What may honestly be claimed about the default formatter: a language that a
+ * stronger scope still gives to another formatter is named as such instead.
+ */
+function formatterClaim(
+  vscode: any,
+  langs: readonly LangId[],
+  target: WriteTarget
+): { text: string; overridden: boolean } {
+  const scopeLabel = target === 'workspace' ? 'workspace' : 'user';
+  const claim = (of: readonly LangId[]) =>
+    `Tidy is now the default formatter for ${of.join(', ')} (${scopeLabel} scope).`;
+  let overrides: FormatterOverride[];
+  try {
+    overrides = findFormatterOverrides(vscode, langs, target);
+  } catch (error: unknown) {
+    trace(`could not check the other scopes: ${safeCause(error)}`);
+    return {
+      text:
+        `Tidy is set for ${langs.join(', ')} at ${scopeLabel} scope, but could not ` +
+        'check whether another setting overrides it.',
+      overridden: true
+    };
+  }
+  if (overrides.length === 0) {
+    return { text: claim(langs), overridden: false };
+  }
+  const free = langs.filter((lang) => !overrides.some((o) => o.lang === lang));
+  const parts = [...(free.length > 0 ? [claim(free)] : []), writtenOverrideText(overrides, target)];
+  return { text: parts.join(' '), overridden: true };
+}
+
 /** The success toast shared by the non-enable branches (former announceSuccess). */
 function defaultFormatterSuccessMessage(
+  vscode: any,
   langs: readonly LangId[],
   target: WriteTarget
 ): string {
-  const scopeLabel = target === 'workspace' ? 'workspace' : 'user';
+  const { text, overridden } = formatterClaim(vscode, langs, target);
   return (
-    `Tidy is now the default formatter for ${langs.join(', ')} ` +
-    `(${scopeLabel} scope). It will only run when you format a document; ` +
+    `${text} ${overridden ? 'Tidy' : 'It'} will only run when you format a document; ` +
     `enable "Format On Save" yourself if you want it on save.`
   );
 }
@@ -327,7 +365,7 @@ function showClassicSuccess(
   target: WriteTarget,
   withOpenButton: boolean
 ): void {
-  const message = defaultFormatterSuccessMessage(langs, target);
+  const message = defaultFormatterSuccessMessage(vscode, langs, target);
   const buttons = withOpenButton ? [OPEN_FORMAT_ON_SAVE_LABEL] : [];
   void vscode.window
     .showInformationMessage(message, ...buttons)
@@ -349,10 +387,13 @@ function showEnableSuccess(
   written: readonly FormatOnSaveWrite[]
 ): void {
   const scopeLabel = target === 'workspace' ? 'workspace' : 'user';
+  const formatter = formatterClaim(vscode, langs, target);
+  const lead = formatter.overridden
+    ? `Format on save is enabled for ${langs.join(', ')} (${scopeLabel} scope). ${formatter.text}`
+    : `Tidy is now the default formatter and format on save is enabled for ` +
+      `${langs.join(', ')} (${scopeLabel} scope).`;
   const message =
-    `Tidy is now the default formatter and format on save is enabled for ` +
-    `${langs.join(', ')} (${scopeLabel} scope). Press "${REVERT_BUTTON_LABEL}" ` +
-    `to restore the previous format-on-save values.`;
+    `${lead} Press "${REVERT_BUTTON_LABEL}" to restore the previous format-on-save values.`;
 
   void vscode.window
     .showInformationMessage(message, REVERT_BUTTON_LABEL)
@@ -473,11 +514,9 @@ export async function runFormatOnSaveStep(
 
     if (plan.writes.length === 0) {
       trace(`already enabled, nothing to write: [${langs.join(', ')}]`);
-      const scopeLabel = target === 'workspace' ? 'workspace' : 'user';
       void vscode.window.showInformationMessage(
-        `Tidy is now the default formatter for ${langs.join(', ')} ` +
-          `(${scopeLabel} scope). Format on save was already enabled for ` +
-          `these languages at this scope; nothing was written.`
+        `${formatterClaim(vscode, langs, target).text} Format on save was already ` +
+          `enabled for these languages at this scope; nothing was written.`
       );
       return;
     }
