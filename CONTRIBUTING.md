@@ -4,7 +4,7 @@ Thanks for helping. Tidy is a VS Code formatter whose main promise is safety: be
 
 ## Prerequisites
 
-- Node.js 20 or later (CI runs on Node 20 and 24)
+- Node.js 22 or later (CI runs on Node 22 and 24)
 - npm (the lockfile is `package-lock.json`)
 - VS Code 1.84 or later, to run the extension and the integration tests
 
