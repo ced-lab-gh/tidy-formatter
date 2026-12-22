@@ -132,6 +132,9 @@ describe('html templates', () => {
       assert.equal(result.languageId, sample.languageId);
       assert.ok(islandsOf(input).length > 0);
       assert.deepEqual(islandsOf(output), islandsOf(input));
+      // Read a second way, without the scanner under test.
+      const tags = (text: string) => text.match(/\{\{[\s\S]*?\}\}|\{%[\s\S]*?%\}|<%[\s\S]*?%>/g) ?? [];
+      assert.deepEqual(tags(output), tags(input));
       assert.deepEqual(misindented(output), [], output);
       const second = await run(sample, output);
       assert.equal(second.status, 'already-tidy', second.output);
