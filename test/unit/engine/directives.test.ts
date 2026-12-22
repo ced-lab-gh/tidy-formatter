@@ -54,6 +54,14 @@ describe('engine/directives: the governed line stays whole (Prettier)', () => {
   });
 });
 
+describe('engine/directives: beside a prettier-ignore of the source', () => {
+  it('still protects a directive, and leaves the ignored node alone', async () => {
+    const code = `// prettier-ignore\nconst m = [1,0,\n  0,1];\n// @ts-ignore\nfoo(${LONG}, ${LONG}, ${LONG});\n/* prettier-ignore */\nconst  n  = 1;\n`;
+    const out = await preserved('typescript', code);
+    assert.equal(out, code);
+  });
+});
+
 describe('engine/directives: js-beautify path and HTML scripts', () => {
   it('keeps a governed line of a plain .js file on one line', async () => {
     const out = await preserved(

@@ -98,31 +98,31 @@ function unwrapLines(output: string): string | undefined {
   return text.includes('beautify ignore') ? undefined : text;
 }
 
+const PRETTIER_IGNORE = /\/\/ prettier-ignore|\/\* prettier-ignore \*\//g;
+
 async function viaPrettierIgnore(
   req: FormatRequest,
   moved: readonly LineDirective[],
   format: Format
 ): Promise<string | undefined> {
-  if (req.code.includes('prettier-ignore')) {
-    return undefined; // the restore by rank would not know which is which.
-  }
-  const originals: string[] = [];
+  // Each added marker by its rank among all of them, the source's own included.
+  const originals = new Map<number, string>();
   let code = '';
   let done = 0;
   for (const site of moved) {
     const original = req.code.slice(site.start, site.end);
-    originals.push(original);
     code += req.code.slice(done, site.start);
+    originals.set(code.match(PRETTIER_IGNORE)?.length ?? 0, original);
     code += original.startsWith('//') ? '// prettier-ignore' : '/* prettier-ignore */';
     done = site.end;
   }
-  const output = await format(withCode(req, code + req.code.slice(done)));
-  const marker = /\/\/ prettier-ignore|\/\* prettier-ignore \*\//g;
-  if (output.match(marker)?.length !== originals.length) {
+  code += req.code.slice(done);
+  const output = await format(withCode(req, code));
+  if (output.match(PRETTIER_IGNORE)?.length !== code.match(PRETTIER_IGNORE)?.length) {
     return undefined;
   }
-  let next = 0;
-  return output.replace(marker, () => originals[next++]);
+  let rank = 0;
+  return output.replace(PRETTIER_IGNORE, (marker) => originals.get(rank++) ?? marker);
 }
 
 async function viaBeautifyIgnore(
