@@ -68,6 +68,9 @@ export const IGNORE_UNCHECKED_NOTICE =
 /** The id the dispatcher reports for the Prettier engine (PrettierEngine.id). */
 const PRETTIER_ENGINE_ID = 'prettier';
 
+/** Above this size a format takes long enough to be announced first. */
+export const LONG_FORMAT_BYTES = 256 * 1024;
+
 /** What one attempt concluded, for whoever has to show or write it. */
 export interface ComputedFormat {
   readonly status: FormatStatus;

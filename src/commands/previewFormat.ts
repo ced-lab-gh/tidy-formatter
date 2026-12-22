@@ -6,8 +6,8 @@
 // power-feature lonefy never had: see-before-you-format with an atomic undo.
 //
 // SAFETY / ANTI-HIJACK (NON-NEGOTIABLE):
-//   - The diff is the SAME pipeline the providers use: dispatchFormat + the
-//     semantic guard. If the guard rejects the output (it would have broken the
+//   - The diff is the SAME pipeline the providers use: computeFormat (gates,
+//     masks, engine, CSS fallback, semantic guard). If the guard rejects the output (it would have broken the
 //     syntax), NO diff is shown and the file is left intact : we surface a
 //     non-blocking message instead. Corruption is therefore impossible here too.
 //   - The preview side is served by a read-only TextDocumentContentProvider
@@ -27,17 +27,14 @@
 //
 // Split of concerns (so the decision logic is unit-testable without an Electron
 // host): this module's TOP LEVEL imports NO 'vscode' : neither directly nor
-// transitively. The pure planner `buildPreviewPlan` takes plain data (input,
-// formatted, a GuardVerdict) and is covered by a plain mocha+tsx test. The VS
-// Code surface ('vscode', dispatcher, guard, vscodeConfig) is required lazily
-// INSIDE the handler, which only ever runs inside the extension host. A
-// regression that re-introduces a top-level 'vscode' import would make the pure
-// test fail to load (which is the point: commands/* touch 'vscode', but the
-// planner stays testable).
-import type { GuardVerdict, LangId } from '../types';
-// Type-only: the per-family size cap shape (ADD-08). src/config/sizeLimit.ts is
-// itself 'vscode'-free, and this import erases at compile time either way.
-import type { EffectiveSizeLimit } from '../config/sizeLimit';
+// transitively. The pure `previewRefusal` takes computeFormat's plain answer and
+// is covered by a plain mocha+tsx test. The VS Code surface ('vscode', the
+// pipeline) is required lazily INSIDE the handler, which only ever runs inside
+// the extension host. A regression that re-introduces a top-level 'vscode'
+// import would make the pure test fail to load (which is the point: commands/*
+// touch 'vscode', but the mapping stays testable).
+// Type-only: erased at compile time, so the pipeline's own imports stay out.
+import type { ComputedFormat } from '../pipeline/formatDocument';
 // The shared, 'vscode'-free detail sanitizer: engine/parser errors (Prettier,
 // babel, ...) embed a multi-line code frame carrying the user's SOURCE, which must
 // never reach a notification. Every error surfaced below goes through it.
@@ -147,21 +144,10 @@ export const RESTORE_FAILED_MESSAGE =
   'Tidy: a protected span could not be restored exactly, so no safe preview is possible. The file is left intact.';
 
 /* -------------------------------------------------------------------------- */
-/* Pure precondition gate (ADD-03): mirrors the provider's pre-checks           */
+/* Pure mapping: why no diff is shown                                          */
 /* -------------------------------------------------------------------------- */
 
-/**
- * English, user-facing refusal reasons for the preview pre-gates. The handler
- * prefixes them with "Tidy: ". They mirror, in the SAME order, the pre-checks
- * the formatting provider runs (formattingProvider.ts provideEdits): disabled,
- * too-large, ignored-file, ignored-marker. The preview can therefore never
- * offer a diff that a real Format Document would refuse to produce.
- *
- * ORDER NOTE: the size check sits BEFORE the two ignore checks because ADD-08
- * moved it there in the provider (a rejected document must cost O(1) beyond
- * getText(), so no document-proportional work runs above it). The order here is
- * contractual: both surfaces must always agree on WHY nothing happened.
- */
+/** English reasons; the mapping below prefixes them with "Tidy: ". */
 export const PREVIEW_IGNORED_FILE_REASON =
   'no preview: this file is excluded by .soukformatignore';
 
@@ -185,114 +171,97 @@ export function previewTooLargeReason(
   return `no preview: the document is larger than ${limitKB} KB (${settingKey})`;
 }
 
-/** Plain inputs to the pure precondition gate. No 'vscode' types leak here. */
-export interface PreviewPreconditionInput {
-  readonly languageId: string;
-  /** tidy.<lang>.enable resolved for the document (default true). */
-  readonly languageEnabled: boolean;
-  /** UTF-8 byte length of the document text. */
-  readonly byteLength: number;
-  /** The effective per-family size cap (ADD-08), as the provider resolves it. */
-  readonly sizeLimit: EffectiveSizeLimit;
-  /** Whether .soukformatignore excludes the document (host-gated lookup). */
-  readonly ignoredByFile: boolean;
-  /** Whether a top-of-file ignore marker excludes the document. */
-  readonly ignoredByMarker: boolean;
-}
-
-/** The gate's verdict: ok, or a refusal with its user-facing reason. */
-export type PreviewPrecondition =
-  | { readonly ok: true }
-  | { readonly ok: false; readonly reason: string };
-
-/**
- * Decide whether a preview may run at all. PURE: no I/O, no 'vscode' import.
- * The check ORDER is contractual: it matches provideEdits so both surfaces
- * always agree on WHY nothing happens (disabled beats size beats ignore).
- * Size uses the provider's exact semantics: strict '>' (equality passes), and
- * an undefined `limitBytes` means the cap is disabled.
- */
-export function evaluatePreviewPreconditions(
-  input: PreviewPreconditionInput
-): PreviewPrecondition {
-  if (!input.languageEnabled) {
-    return { ok: false, reason: previewDisabledReason(input.languageId) };
-  }
-  if (
-    input.sizeLimit.limitBytes !== undefined &&
-    input.byteLength > input.sizeLimit.limitBytes
-  ) {
-    return {
-      ok: false,
-      reason: previewTooLargeReason(
-        input.sizeLimit.limitKB,
-        input.sizeLimit.settingKey
-      )
-    };
-  }
-  if (input.ignoredByFile) {
-    return { ok: false, reason: PREVIEW_IGNORED_FILE_REASON };
-  }
-  if (input.ignoredByMarker) {
-    return { ok: false, reason: PREVIEW_IGNORED_MARKER_REASON };
-  }
-  return { ok: true };
-}
-
-/* -------------------------------------------------------------------------- */
-/* Pure planner (no 'vscode' : unit-testable under mocha + tsx)                 */
-/* -------------------------------------------------------------------------- */
-
-/**
- * The decision produced by {@link buildPreviewPlan}: whether the formatted
- * output may be previewed/applied, and (when it may not) the user-facing reason.
- * PURE data : no 'vscode' types leak here.
- */
-export interface PreviewPlan {
-  /** True only when there is a real, guard-approved change to show + apply. */
-  readonly canApply: boolean;
-  /**
-   * Present only when `canApply` is false: a non-blocking, user-facing
-   * explanation (guard rejection summary, or "already formatted").
-   */
-  readonly reason?: string;
+/** What is shown instead of a diff. */
+export interface PreviewRefusal {
+  readonly message: string;
+  readonly isError: boolean;
 }
 
 /**
- * Decide whether a formatted output can be previewed and applied. PURE: no I/O,
- * no 'vscode' import, fully unit-testable.
+ * Compose the user-facing rejection message. The guard's `reason` is a SHORT,
+ * single-line summary : it keeps the parser's own first line and drops the
+ * multi-line code frame under it, which is where a parser prints an excerpt of
+ * the file. It is NOT source-free, and this comment used to claim it was.
+ * A parser routinely NAMES the token it choked on in that first line, so the
+ * reason really can quote a few characters of the user's document, for example:
+ *   "input did not parse: Identifier 'CLIENT_SECRET_abc123' has already been
+ *   declared. (2:7)" (babel), or
+ *   "input did not parse: <css input>:1:9: Unknown word CLIENT_SECRET_abc123"
+ *   (postcss).
+ * README ("No silent failures") discloses exactly this, and the two statements
+ * must stay in agreement : nothing ELSE of the document is ever recorded, and
+ * `sanitizeDetail` still caps the whole thing at one line of 200 characters.
+ * Making the redaction stronger would be a behaviour change, not a comment fix.
  *
- * Rules (in order):
- *   1. The guard is authoritative. If it did NOT find the output equivalent to
- *      the input, the output would change the file's meaning / break its syntax,
- *      so we refuse: `canApply:false` with the guard's own reason (or a stable
- *      fallback). This is the exact gate the providers use : the preview can
- *      never apply something the normal format path would reject.
- *   2. A guard-approved output that is byte-identical to the input is a no-op:
- *      there is nothing to preview, so `canApply:false` with NO_CHANGE_REASON.
- *   3. Otherwise there is a real, safe change: `canApply:true`, no reason.
- *
- * @param input         the document's current text.
- * @param formatted     the engine's output for that text.
- * @param guardVerdict  the safety guard's verdict on (input -> formatted).
+ * We prepend a stable, consistent prefix so the message reads the same
+ * regardless of which guard strategy fired, while still surfacing the specific
+ * cause when present.
  */
-export function buildPreviewPlan(
-  input: string,
-  formatted: string,
-  guardVerdict: GuardVerdict
-): PreviewPlan {
-  if (!guardVerdict.equivalent) {
-    return {
-      canApply: false,
-      reason: guardRejectionReason(guardVerdict)
-    };
-  }
+function guardRejectionReason(reason: string | undefined): string {
+  const detail = reason?.trim();
+  return detail && detail.length > 0
+    ? `${GUARD_REJECTED_REASON} : ${detail}`
+    : GUARD_REJECTED_REASON;
+}
 
-  if (formatted === input) {
-    return { canApply: false, reason: NO_CHANGE_REASON };
+/**
+ * Why computeFormat's answer opens no diff, or undefined when it does. PURE.
+ * The gates and their order are computeFormat's own, shared with Format
+ * Document, so both surfaces always agree on WHY nothing happens.
+ */
+export function previewRefusal(
+  result: ComputedFormat
+): PreviewRefusal | undefined {
+  const say = (reason: string): PreviewRefusal => ({
+    message: `Tidy: ${reason}`,
+    isError: false
+  });
+  const { status, languageId, detail } = result;
+  switch (status) {
+    case 'applied':
+      return undefined;
+    case 'unsupported':
+      return say(`the language "${languageId}" is not supported.`);
+    case 'disabled':
+      return say(previewDisabledReason(languageId));
+    case 'too-large':
+      return say(
+        previewTooLargeReason(
+          result.sizeLimit?.limitKB ?? 0,
+          result.sizeLimit?.settingKey ?? 'tidy.maxFileSizeKB'
+        )
+      );
+    case 'ignored-file':
+      return say(
+        result.configFailClosed
+          ? 'the overrides of the .soukformatrc could not be fully evaluated, so the file is left alone.'
+          : PREVIEW_IGNORED_FILE_REASON
+      );
+    case 'ignored-marker':
+      return say(PREVIEW_IGNORED_MARKER_REASON);
+    case 'already-tidy':
+      return say(NO_CHANGE_REASON);
+    case 'cancelled':
+      return say('preview cancelled, nothing was changed.');
+    case 'guard-rejected':
+      return say(guardRejectionReason(detail));
+    case 'restore-failed':
+      return {
+        message: result.maskRefused
+          ? TEMPLATE_COLLISION_MESSAGE
+          : RESTORE_FAILED_MESSAGE,
+        isError: false
+      };
+    case 'engine-error':
+    case 'config-error':
+      // First line only, never the code frame under it (sanitizeDetail).
+      return {
+        message: `Tidy: could not prepare the preview (${sanitizeDetail(
+          (detail ?? 'unknown error').replace(/^(engine|guard) error: /, '')
+        )}).`,
+        isError: true
+      };
   }
-
-  return { canApply: true };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -351,68 +320,15 @@ export function evaluateApplyGate(
   return { ok: true };
 }
 
-/**
- * Compose the user-facing rejection message. The guard's `reason` is a SHORT,
- * single-line summary : it keeps the parser's own first line and drops the
- * multi-line code frame under it, which is where a parser prints an excerpt of
- * the file. It is NOT source-free, and this comment used to claim it was.
- * A parser routinely NAMES the token it choked on in that first line, so the
- * reason really can quote a few characters of the user's document, for example:
- *   "input did not parse: Identifier 'CLIENT_SECRET_abc123' has already been
- *   declared. (2:7)" (babel), or
- *   "input did not parse: <css input>:1:9: Unknown word CLIENT_SECRET_abc123"
- *   (postcss).
- * README ("No silent failures") discloses exactly this, and the two statements
- * must stay in agreement : nothing ELSE of the document is ever recorded, and
- * `sanitizeDetail` still caps the whole thing at one line of 200 characters.
- * Making the redaction stronger would be a behaviour change, not a comment fix.
- *
- * We prepend a stable, consistent prefix so the message reads the same
- * regardless of which guard strategy fired, while still surfacing the specific
- * cause when present.
- */
-function guardRejectionReason(verdict: GuardVerdict): string {
-  const detail = verdict.reason?.trim();
-  return detail && detail.length > 0
-    ? `${GUARD_REJECTED_REASON} : ${detail}`
-    : GUARD_REJECTED_REASON;
-}
-
 /* -------------------------------------------------------------------------- */
 /* VS Code handler (loads 'vscode' lazily; runs only in the extension host)     */
 /* -------------------------------------------------------------------------- */
 
 // The handler types VS Code values loosely: the module must not import 'vscode'
-// statically (that would break the pure test), so we load it (and the
-// 'vscode'-free engine/guard/config modules, plus the 'vscode'-bound config
-// reader) lazily via require() inside the handler. The integration suite (real
-// host) exercises this path end to end.
+// statically (that would break the pure test), so it and the pipeline are loaded
+// lazily via require() inside the handler. The integration suite (real host)
+// exercises this path end to end.
 /* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/no-var-requires */
-
-/**
- * The languageIds Tidy can preview-format. Mirrors the provider list; kept local
- * so this command stays self-contained (importing the provider at top level
- * would pull in 'vscode' and break the pure test).
- */
-const SUPPORTED_LANGUAGE_SET: ReadonlySet<string> = new Set<LangId>([
-  'css',
-  'scss',
-  'less',
-  'html',
-  'json',
-  'jsonc',
-  'javascript',
-  'typescript',
-  'typescriptreact',
-  'javascriptreact',
-  'vue'
-]);
-
-function toSupportedLangId(languageId: string): LangId | undefined {
-  return SUPPORTED_LANGUAGE_SET.has(languageId)
-    ? (languageId as LangId)
-    : undefined;
-}
 
 /**
  * A read-only content provider for the 'tidy-preview' scheme. It serves the
@@ -517,7 +433,7 @@ async function applyFormatted(
 async function showDiffAndOfferApply(
   vscode: any,
   document: any,
-  languageId: LangId,
+  languageId: string,
   input: string,
   formatted: string,
   previewVersion: number | undefined
@@ -600,29 +516,21 @@ function basenameOf(path: string): string {
  * Handler for "Tidy: Preview format".
  *
  * Flow (every apply step user-initiated; opening the diff writes nothing):
- *   1. resolve the active editor's language (bail with a notice if unsupported);
- *   1b. run the SAME pre-gates as the providers, in the same order (enable,
- *      size, .soukformatignore, head marker); any refusal ends here with a
- *      non-blocking reason and no diff (ADD-03);
- *   2. resolve options + format via the SAME pipeline as the providers;
- *   3. run the safety guard and the pure `buildPreviewPlan`;
- *   4. if not applicable (guard rejected or no change) -> non-blocking message;
- *   5. otherwise open a read-only diff + offer a single "Apply" button writing
+ *   1. computeFormat on the whole document, exactly what Format Document runs
+ *      (ADD-03), with a progress notification for a large one. READ-ONLY: a
+ *      preview records nothing, so "Explain last format" is not falsified;
+ *   2. nothing to show (`previewRefusal`) -> non-blocking message;
+ *   3. otherwise open a read-only diff + offer a single "Apply" button writing
  *      one WorkspaceEdit (one undo entry), AFTER re-checking that the document
  *      is still exactly the text the guard validated; if it moved on, nothing
  *      is written and the user is asked to preview again.
  *
- * Never throws: any engine/guard/config failure is surfaced as a non-blocking
- * message so the command can't break the editor and the file stays intact.
+ * Never throws: any failure is surfaced as a non-blocking message so the command
+ * can't break the editor and the file stays intact.
  */
 export async function previewFormat(): Promise<void> {
   const vscode = require('vscode');
-  const { dispatchFormat } = require('../engine/dispatcher');
-  const { guard } = require('../safety/guard');
-  const { readResolvedOptions, readSizeLimit } = require('../config/vscodeConfig');
-  const { buildMaskPlan } = require('../engine/maskPlan');
-  const { resolveDocumentIgnore } = require('../ignore/ignoreGate');
-  const { scanMarkers } = require('../ignore/markers');
+  const { computeFormat, LONG_FORMAT_BYTES } = require('../pipeline/formatDocument');
 
   const editor = vscode.window.activeTextEditor;
   if (!editor) {
@@ -633,40 +541,6 @@ export async function previewFormat(): Promise<void> {
   }
 
   const document = editor.document;
-  const languageId = toSupportedLangId(document.languageId);
-  if (!languageId) {
-    void vscode.window.showInformationMessage(
-      `Tidy: the language "${document.languageId}" is not supported.`
-    );
-    return;
-  }
-
-  // ADD-03 prerequisite: honour the SAME pre-gates as the providers
-  // (enable / size / ignore-file / ignore-marker), in the SAME order, BEFORE any
-  // engine or config work, so the diff can only ever show what a real Format
-  // Document would do. READ-ONLY: a preview is an inspection, not a format
-  // attempt, so nothing is recorded (overwriting the lastFormat record would
-  // falsify "Explain last format") and nothing is written.
-  const input = document.getText();
-  // Captured TOGETHER with `input`: the pair (version, text) is what the guard's
-  // verdict is about, and what evaluateApplyGate re-checks just before writing.
-  const previewVersion = readDocumentVersion(document);
-  const tidyConfig = vscode.workspace.getConfiguration('tidy', document.uri);
-  const precondition = evaluatePreviewPreconditions({
-    languageId,
-    // Truthiness, exactly like the provider's isLanguageEnabled: any falsy
-    // value disables, so a hand-edited settings.json cannot make the preview
-    // and Format Document disagree.
-    languageEnabled: Boolean(tidyConfig.get(`${languageId}.enable`, true)),
-    byteLength: Buffer.byteLength(input, 'utf8'),
-    sizeLimit: readSizeLimit(document, languageId),
-    ignoredByFile: resolveDocumentIgnore(document).ignored === true,
-    ignoredByMarker: scanMarkers(input, languageId).ignoreFile === true
-  });
-  if (!precondition.ok) {
-    void vscode.window.showInformationMessage(`Tidy: ${precondition.reason}`);
-    return;
-  }
 
   // Synthesize the FormattingOptions VS Code would inject, from the editor.
   const tabSize =
@@ -677,50 +551,38 @@ export async function previewFormat(): Promise<void> {
       : true;
   const formattingOptions = { tabSize, insertSpaces };
 
-  let formatted: string;
-  let verdict: GuardVerdict;
+  // `input` and `previewVersion` are captured in the same tick computeFormat
+  // reads the text: the pair is what the verdict is about, and what
+  // evaluateApplyGate re-checks just before writing.
+  let input = '';
+  let previewVersion: number | undefined;
+  const compute = (token: unknown): Promise<ComputedFormat> => {
+    input = document.getText();
+    previewVersion = readDocumentVersion(document);
+    return computeFormat(document, formattingOptions, token);
+  };
+
+  let result: ComputedFormat;
   try {
-    const options = readResolvedOptions(document, languageId, formattingOptions);
-    if (options.failClosed !== undefined) {
-      // Same refusal as Format Document: the .soukformatrc overrides could not be
-      // fully evaluated, so the options may be wrong.
-      void vscode.window.showInformationMessage(
-        'Tidy: the overrides of the .soukformatrc could not be fully evaluated, so the file is left alone.'
+    if (Buffer.byteLength(document.getText(), 'utf8') > LONG_FORMAT_BYTES) {
+      result = await vscode.window.withProgress(
+        {
+          location: vscode.ProgressLocation.Notification,
+          title: `Tidy: preparing the preview of ${basenameOf(document.uri.path)}`,
+          cancellable: true
+        },
+        async (_progress: unknown, token: unknown) => {
+          // Yield so the notification is shown before the synchronous work.
+          await new Promise<void>((resolve) => setImmediate(resolve));
+          return compute(token);
+        }
       );
-      return;
-    }
-    // Same protect-and-restore plan as the providers (ignore regions + HTML
-    // template islands): without it, previewing a template file would SHOW, and
-    // Apply would WRITE, islands reflowed in ways the guard cannot see, because
-    // whitespace inside an HTML text node is normalised away before comparison
-    // (CFG-04 / ADD-02).
-    const plan = buildMaskPlan(languageId, input, 'document');
-    if (plan.abortReason !== undefined) {
-      void vscode.window.showInformationMessage(TEMPLATE_COLLISION_MESSAGE);
-      return;
-    }
-    const rawOutput = await dispatchFormat({
-      languageId,
-      code: plan.mask ? plan.mask.engineInput : input,
-      options
-    });
-    if (plan.mask) {
-      const restored = plan.mask.restore(rawOutput);
-      if (!restored.ok) {
-        void vscode.window.showInformationMessage(RESTORE_FAILED_MESSAGE);
-        return;
-      }
-      formatted = restored.text;
     } else {
-      formatted = rawOutput;
+      result = await compute({ isCancellationRequested: false });
     }
-    // input === output short-circuits inside the guard to "equivalent"; the
-    // pure planner then reports the no-change case explicitly.
-    verdict = guard.check(languageId, input, formatted);
   } catch (error: unknown) {
-    // NEVER surface a raw engine message: a Prettier/babel parse error carries a
-    // code frame with the user's own source. sanitizeDetail keeps the first line
-    // only and caps its length.
+    // NEVER surface a raw engine message: a parse error carries a code frame with
+    // the user's own source. sanitizeDetail keeps the first line only.
     const detail =
       error instanceof Error ? sanitizeDetail(error.message) : 'unknown error';
     void vscode.window.showErrorMessage(
@@ -729,20 +591,21 @@ export async function previewFormat(): Promise<void> {
     return;
   }
 
-  const plan = buildPreviewPlan(input, formatted, verdict);
-  if (!plan.canApply) {
-    void vscode.window.showInformationMessage(
-      `Tidy: ${plan.reason ?? GUARD_REJECTED_REASON}`
-    );
+  const refusal = previewRefusal(result);
+  if (refusal !== undefined || result.output === undefined) {
+    const message = refusal?.message ?? `Tidy: ${NO_CHANGE_REASON}`;
+    void (refusal?.isError
+      ? vscode.window.showErrorMessage(message)
+      : vscode.window.showInformationMessage(message));
     return;
   }
 
   await showDiffAndOfferApply(
     vscode,
     document,
-    languageId,
+    result.languageId,
     input,
-    formatted,
+    result.output,
     previewVersion
   );
 }
