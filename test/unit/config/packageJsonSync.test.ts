@@ -155,7 +155,8 @@ const EXPECTED_SECTIONS: readonly { title: string; keys: readonly string[] }[] =
       'tidy.deferToOtherFormatters',
       // ADD-05: the status bar toggle. Purely observational UI, no engine
       // option, so it is not part of OPTION_CATALOG.
-      'tidy.statusBar.enable'
+      'tidy.statusBar.enable',
+      'tidy.jsbeautifyrc'
     ]
   }
 ];
@@ -325,7 +326,8 @@ describe('config/packageJsonSync : catalogue ⇄ package.json', () => {
       'tidy.soukformatrc',
       'tidy.respectSoukformatignore',
       'tidy.deferToOtherFormatters',
-      'tidy.prettier.respectProjectConfig'
+      'tidy.prettier.respectProjectConfig',
+      'tidy.jsbeautifyrc'
     ]);
     for (const key of Object.keys(props)) {
       if (key.endsWith('.enable')) {

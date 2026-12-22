@@ -109,6 +109,25 @@
         "command": "tidy.whoFormats",
         "title": "Who Formats This File?",
         "category": "Tidy"
+      },
+      {
+        "command": "tidy.createProjectConfig",
+        "title": "Create Project Config",
+        "category": "Tidy"
+      }
+    ],
+    "languages": [
+      {
+        "id": "jsonc",
+        "filenames": [
+          ".soukformatrc"
+        ]
+      }
+    ],
+    "jsonValidation": [
+      {
+        "fileMatch": ".soukformatrc",
+        "url": "./schemas/soukformatrc.schema.json"
       }
     ],
     "submenus": [
@@ -729,6 +748,14 @@
             "order": 6,
             "description": "Show the Tidy status bar item: the passive state of the active file plus a short transient result after each format attempt. Purely observational; disabling it changes no formatting behavior.",
             "markdownDescription": "Show the Tidy status bar item: the passive state of the active file plus a short transient result after each format attempt. Purely observational; disabling it changes no formatting behavior.\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
+          },
+          "tidy.jsbeautifyrc": {
+            "type": "boolean",
+            "default": true,
+            "scope": "resource",
+            "order": 7,
+            "description": "Read the project's .jsbeautifyrc (JSONC) for the files js-beautify prints: CSS, SCSS, LESS, HTML, Vue and JavaScript without JSX. It wins over VS Code settings, tidy.indent included, and loses to .editorconfig, .prettierrc and .soukformatrc. A workspace .jsbeautifyrc is always ignored in Restricted Mode.",
+            "markdownDescription": "Read the project's .jsbeautifyrc (JSONC) for the files js-beautify prints: CSS, SCSS, LESS, HTML, Vue and JavaScript without JSX. It wins over VS Code settings, tidy.indent included, and loses to .editorconfig, .prettierrc and .soukformatrc. A workspace .jsbeautifyrc is always ignored in Restricted Mode.\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings)."
           }
         }
       }

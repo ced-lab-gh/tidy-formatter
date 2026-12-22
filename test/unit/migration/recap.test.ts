@@ -177,6 +177,13 @@ describe('migration/recap : the source is named, and .jsbeautifyrc is never the 
     assert.ok(text.includes('JS-CSS-HTML Formatter does not read this file'), text);
     assert.ok(text.includes('other beautify extensions do'), text);
   });
+
+  it('says importing a .jsbeautifyrc is optional, and only for that file', () => {
+    const recapOf = (kind: 'jsbeautifyrc' | 'workspace-formatter-json') =>
+      formatRecapMessage(buildMigrationRecap(found(kind, '{"css":{"indent_size":2}}')));
+    assert.match(recapOf('jsbeautifyrc'), /already reads .jsbeautifyrc .* importing it is optional/);
+    assert.doesNotMatch(recapOf('workspace-formatter-json'), /importing it is optional/);
+  });
 });
 
 describe('migration/recap : the closing promise is true and pre-write', () => {
