@@ -32,9 +32,11 @@ Tidy 1.1 formats several files at once and the scripts of Vue files, reads `.jsb
 - **Vue script blocks are no longer kept as written** by default.
 - A format that would leave a line directive applying to other code is refused.
 - The HTML check also refuses a format that adds or removes white space between two inline items.
+- The HTML check reads `display` in an element's own `style` attribute: a page where a format would separate two such inline blocks is left unchanged.
 - More elements are printed inline, including `font`, `nobr`, `slot`, `picture`, `tspan`, ruby annotations and components written with a capital.
-- In HTML, template scripts and `<script>` or `<style>` bodies holding template tags are kept as written while the rest of the page is formatted.
+- In HTML, template scripts and `<script>` or `<style>` bodies that hold template tags or start with `<!--` are kept as written while the rest of the page is formatted.
 - *Preview Format (Diff)* runs the same chain as *Format Document*.
+- Messages say what happened, whether anything was changed and what to do next. The migration notice simply asks whether to import your JS-CSS-HTML Formatter settings.
 - A skipped or refused format shows its notification once per file and outcome in a session.
 - *Format Selection* over code protected by a `// prettier-ignore` outside the selection extends to that comment instead of refusing.
 - In Restricted Mode, Tidy is declared as limited: it reads no project file.
@@ -46,27 +48,28 @@ Tidy 1.1 formats several files at once and the scripts of Vue files, reads `.jsb
 - A `}}`, `%}` or `%>` inside a quoted string no longer ends a template tag.
 - HTML pages with template scripts, or template tags in `<script>` or `<style>`, are no longer refused because of them.
 - LESS: `@page:first` was rewritten as `@page: first`, which browsers drop. Such a file is now refused; write `@page :first`.
+- JavaScript: `foo()` followed by a line starting with `<!--` in a classic script was rewritten so that the comment became code. Such a file is now refused.
 - LESS variables written as `@w:calc(100% - 10px);` and SCSS named arguments such as `@include foo($a:1px)` are no longer refused.
 - TypeScript declarations without a value (`export const a: string;`) are no longer refused.
 - A TypeScript, TSX or JSX file with a quoted object key (`{"json": 1}`) is no longer refused: keys keep their quotes.
 - JavaScript: a multi-line ternary reaches its final layout in one format, and import attributes stay on the line of the module name.
-- *Format Selection* keeps the indentation of the block, uses the same engine as *Format Document* on a `.js` file, and keeps CRLF line endings on a one-line selection.
+- *Format Selection* keeps the indentation of the block, no longer moves a multi-line JavaScript comment at each run, uses the same engine as *Format Document* on a `.js` file, and keeps CRLF line endings on a one-line selection.
 - *Preview Format (Diff)* no longer refuses CSS, SCSS or LESS that *Format Document* accepts.
 - A `tidy-ignore` region inside a Vue block is no longer formatted.
+- A template tag with many unmatched quotes no longer freezes the editor.
 - A broken or unreadable `.soukformatrc` is reported while formatting, and so is a misspelled top-level key.
 - *Use Tidy as My Formatter* no longer reports success when a stronger scope keeps another default formatter.
 
 ### Known limitations
 
 - HTML: a `<script>` or `<style>` glued between two inline items, a `<picture>` with a `<source>` glued after inline content, and an unknown lower-case tag without a hyphen glued to inline content make the format refused. Add the tag to `tidy.inline_elements`.
-- HTML: a `div` or `li` turned inline by CSS still gets a line break between siblings.
+- HTML: a `div` or `li` turned inline by a stylesheet still gets a line break between siblings.
 - A file is refused when a line directive sits above a line Tidy cannot keep whole, such as a link of a method chain or a branch of a ternary.
 - Vue: `tabWidth` and `useTabs` from `.prettierrc` are not applied. A script with a `src` attribute or another `lang`, or that fails the check, is kept as it is. A `tidy-ignore` region spanning two blocks is reported and may be partly formatted.
-- *Format Selection* in a `.js` file with JSX needs whole statements. In CSS, SCSS, LESS, HTML and JavaScript without JSX, the base indentation of a selection is applied in whole levels.
+- *Format Selection* in a `.js` file with JSX needs whole statements. In CSS, SCSS, LESS and HTML, the base indentation of a selection is applied in whole levels.
 - One notification per file and outcome: a different reason with the same outcome shows no new one. *Explain Last Format* gives the current reason.
 - `.jsbeautifyrc`: the `overrides` key is not supported, and the `css` and `js` sections are not applied inside HTML or Vue.
 - **Create Project Config** resolves settings at the folder root.
-- The migration command does not check whether a stronger scope overrides the default formatter it writes.
 - The two experimental Prettier options may change between Prettier releases. `tidy.wrap_attributes_min_attrs` has no effect with `auto`, `aligned-multiple` or `preserve` wrapping.
 
 ## [1.0.0] - 2026-10-15

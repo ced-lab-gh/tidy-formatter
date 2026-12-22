@@ -12,7 +12,7 @@ Tidy does not write a file that fails its equivalence check against your origina
 - **JSON, JSONC.** The parsed value must be unchanged.
 - **Vue.** Each block, then the structure of the whole file. See [Vue](languages.md#vue-single-file-components).
 
-For HTML, Tidy also checks the spaces a browser would draw: if a format would add or remove white space between two inline items, nothing is written. This is decided from the element names, not from your CSS, so a `div` or `li` turned inline by CSS still gets a line break between siblings.
+For HTML, Tidy also checks the spaces a browser would draw: if a format would add or remove white space between two inline items, nothing is written. This is decided from the element names and their own `style` attribute, not from your stylesheets, so a `div` or `li` turned inline by a stylesheet still gets a line break between siblings.
 
 ## Drawn whitespace in HTML
 
