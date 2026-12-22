@@ -11,6 +11,9 @@
 import { findHtmlTemplateIslandSpans, type TemplateIslandSpan } from '../config/templates';
 import { JS_SCRIPT_TYPES, scriptType } from '../safety/guard';
 
+/** Where the islands of a text are: the html pattern, or a template's own. */
+export type IslandFinder = (text: string) => readonly TemplateIslandSpan[];
+
 /** Elements whose content is text: a `<script>` written inside one is not a tag. */
 const TEXT_ELEMENTS: ReadonlySet<string> = new Set(
   'iframe noembed noframes noscript plaintext script style textarea title xmp'.split(' ')
@@ -25,8 +28,8 @@ function sticky(pattern: RegExp, text: string, at: number): RegExpExecArray | nu
 }
 
 /** Whether an island starts in the code itself, not inside a string or comment. */
-function hasIslandInCode(body: string, lineComments: boolean): boolean {
-  const starts = new Set(findHtmlTemplateIslandSpans(body).map((span) => span.start));
+function hasIslandInCode(body: string, lineComments: boolean, find: IslandFinder): boolean {
+  const starts = new Set(find(body).map((span) => span.start));
   if (starts.size === 0) {
     return false;
   }
@@ -57,21 +60,25 @@ function hasIslandInCode(body: string, lineComments: boolean): boolean {
 function mustStayVerbatim(
   tag: string,
   attrs: Array<{ name: string; value: string }>,
-  body: string
+  body: string,
+  find: IslandFinder
 ): boolean {
   if (body.trim() === '') {
     return false;
   }
   if (tag === 'style') {
-    return hasIslandInCode(body, false);
+    return hasIslandInCode(body, false, find);
   }
   const { type, fromLanguage } = scriptType(attrs);
   const readAsCode = JS_SCRIPT_TYPES.has(type) || (!fromLanguage && type.includes('json'));
-  return !readAsCode || hasIslandInCode(body, true);
+  return !readAsCode || hasIslandInCode(body, true, find);
 }
 
 /** Byte spans of those bodies (between the tags), in document order. */
-export function findVerbatimBodySpans(html: string): readonly TemplateIslandSpan[] {
+export function findVerbatimBodySpans(
+  html: string,
+  find: IslandFinder = findHtmlTemplateIslandSpans
+): readonly TemplateIslandSpan[] {
   const spans: TemplateIslandSpan[] = [];
   let at = html.indexOf('<');
   while (at !== -1) {
@@ -99,7 +106,7 @@ export function findVerbatimBodySpans(html: string): readonly TemplateIslandSpan
         if (
           (tag === 'script' || tag === 'style') &&
           end < html.length &&
-          mustStayVerbatim(tag, attrs, html.slice(next, end))
+          mustStayVerbatim(tag, attrs, html.slice(next, end), find)
         ) {
           spans.push({ start: next, end });
         }

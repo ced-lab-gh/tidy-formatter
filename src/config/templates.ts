@@ -265,7 +265,7 @@ function stringEnd(html: string, at: number): number {
  * never before `firstEnd` (the first closer at all), so it can only protect more;
  * with no closer outside a string before the next island, `firstEnd` stands.
  */
-function islandEnd(html: string, at: number, closer: string, firstEnd: number): number {
+export function islandEnd(html: string, at: number, closer: string, firstEnd: number): number {
   COMMENT_OPENER.lastIndex = at;
   if (COMMENT_OPENER.test(html)) {
     return firstEnd;

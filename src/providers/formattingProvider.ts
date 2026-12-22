@@ -69,7 +69,8 @@ import { SUPPORTED_LANG_IDS } from '../types';
 import {
   computeFormat,
   TAG_SPLIT_REASON,
-  IGNORE_OUTSIDE_SELECTION_REASON
+  IGNORE_OUTSIDE_SELECTION_REASON,
+  TEMPLATE_REFUSED_PREFIX
 } from '../pipeline/formatDocument';
 import { getTidyOutputChannel } from '../diagnostics/outputChannel';
 import {
@@ -193,6 +194,10 @@ function abortMessageFor(status: FormatStatus, reason: string): string {
   }
   if (reason.startsWith(IGNORE_OUTSIDE_SELECTION_REASON)) {
     return IGNORE_OUTSIDE_SELECTION_WARNING_MESSAGE;
+  }
+  // The gate's own sentence: content-free, and no check ran.
+  if (reason.startsWith(TEMPLATE_REFUSED_PREFIX)) {
+    return `Tidy did not apply the format: ${reason}. Your file is intact.`;
   }
   return status === 'engine-error'
     ? ENGINE_ERROR_WARNING_MESSAGE

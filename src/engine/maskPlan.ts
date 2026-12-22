@@ -74,7 +74,7 @@
 // mocha + tsx (test/unit/engine/maskPlan.test.ts).
 import type { LangId } from '../types';
 import type { ProtectedSpan } from './sliceEdges';
-import { findVerbatimBodySpans } from './rawBodies';
+import { findVerbatimBodySpans, type IslandFinder } from './rawBodies';
 import { scanMarkers, type MarkerScan, type ProtectedRange } from '../ignore/markers';
 import { applyMask, restoreMask } from '../ignore/mask';
 import { hasStraddlingRegion } from '../vue/sfcBlocks';
@@ -141,6 +141,8 @@ export interface MaskContext {
    * (the same convention as omitting the context entirely).
    */
   readonly documentText?: string;
+  /** A template language's island finder; the html pattern when omitted. */
+  readonly findIslands?: IslandFinder;
 }
 
 /**
@@ -733,11 +735,12 @@ export function buildMaskPlan(
   // islands it cuts through; then carried across the region layer, which also
   // drops anything the front matter placeholder already hides, so no span is
   // ever masked twice.
-  const located = templateIslandSpansFor(input, context, findHtmlTemplateIslandSpans);
+  const findIslands = context?.findIslands ?? findHtmlTemplateIslandSpans;
+  const located = templateIslandSpansFor(input, context, findIslands);
   // A body the region layer cuts across is left out BEFORE it can swallow the
   // islands it holds.
   const bodies = throughRegionLayer(
-    templateIslandSpansFor(input, context, findVerbatimBodySpans),
+    templateIslandSpansFor(input, context, (text) => findVerbatimBodySpans(text, findIslands)),
     region
   );
   const islandSpans = throughRegionLayer(withBodies(located, bodies), region);

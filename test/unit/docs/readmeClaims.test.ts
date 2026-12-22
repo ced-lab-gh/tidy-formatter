@@ -197,7 +197,7 @@ describe('README : the event-listener claims are exact', () => {
   const CALL_PATTERN =
     /(?:vscode\.)?(?:window|workspace)\.(on(?:Did|Will)[A-Za-z]+|createFileSystemWatcher)\s*\(/g;
 
-  it('src registers exactly the two repaint-only listeners the README names', () => {
+  it('src registers exactly the listeners the README names', () => {
     const found: string[] = [];
     for (const file of listSources(path.join(REPO_ROOT, 'src'))) {
       const text = readFileSync(file, 'utf8');
@@ -209,11 +209,13 @@ describe('README : the event-listener claims are exact', () => {
       found.sort(),
       [
         'src\\diagnostics\\statusBarHost.ts:onDidChangeActiveTextEditor',
-        'src\\diagnostics\\statusBarHost.ts:onDidChangeConfiguration'
+        'src\\diagnostics\\statusBarHost.ts:onDidChangeConfiguration',
+        // Adds or removes the template registration; formats nothing.
+        'src\\providers\\templateRegistration.ts:onDidChangeConfiguration'
       ]
         .map((entry) => entry.split('\\').join(path.sep))
         .sort(),
-      'the only event subscriptions in the extension must be the two status bar repaints'
+      'the only event subscriptions are the two status bar repaints and the template registration'
     );
   });
 
@@ -952,7 +954,7 @@ describe('README : activation is described including implicit command activation
         `${event} is not an onLanguage activation`
       );
     }
-    assert.equal(PACKAGE_JSON.activationEvents.length, 11);
+    assert.equal(PACKAGE_JSON.activationEvents.length, 21);
   });
 
   it('the README does not claim languages are the ONLY way Tidy activates', () => {
