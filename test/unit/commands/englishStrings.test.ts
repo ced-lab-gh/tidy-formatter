@@ -37,7 +37,11 @@ const SCANNED_SOURCES: readonly string[] = [
   // v0.4.1 (C-11): the shared defaultFormatter write now composes the failure
   // detail the "could not save the default formatter" toast shows verbatim, so
   // its strings are user-facing too.
-  'src/commands/setDefaultFormatter.ts'
+  'src/commands/setDefaultFormatter.ts',
+  'src/commands/formatMany.ts',
+  'src/commands/gitChanges.ts',
+  'src/batch/report.ts',
+  'src/batch/analyze.ts'
 ];
 
 /**

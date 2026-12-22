@@ -2391,7 +2391,8 @@ describe('README : "in the Command Palette" names the three gated commands', () 
         `${command.command} must use the documented enablement clause`
       );
     }
-    assert.equal(manifestCommands().length, 10, 'the README says ten commands');
+    // 14 declared, 2 of them Explorer only and hidden from the palette.
+    assert.equal(manifestCommands().length, 14, 'twelve in the palette, two in the Explorer');
   });
 
   it('the README says so instead of "All Tidy commands are in the Command Palette"', () => {
@@ -2402,7 +2403,7 @@ describe('README : "in the Command Palette" names the three gated commands', () 
       'three of them are gated on the active language'
     );
     assert.ok(
-      README_FLAT.includes('All ten Tidy commands live in the Command Palette')
+      README_FLAT.includes('All twelve palette commands of Tidy live in the Command Palette')
     );
     assert.ok(
       README_FLAT.includes(
@@ -2411,7 +2412,7 @@ describe('README : "in the Command Palette" names the three gated commands', () 
     );
     assert.ok(README_FLAT.includes(ENABLEMENT), 'and must quote the real clause');
     assert.ok(
-      README_FLAT.includes('The other seven are always listed.'),
+      README_FLAT.includes('The other nine are always listed.'),
       'ten commands minus the three gated ones'
     );
     for (const title of [

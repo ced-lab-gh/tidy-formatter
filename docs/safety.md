@@ -28,7 +28,7 @@ A file is refused when the directive sits above a line Tidy cannot keep whole, f
 
 - **Idempotence, verified in the test corpus, not per format.** `format(format(x))` equals `format(x)` for the fixtures of the corpus. To be exact: this is a property the test
   suite proves, **not** a check run on each format. The checks that run before a write are the equivalence checks above.
-- **One document at a time.** A format call produces edits only for the document it was run on.
+- **Only what you asked for.** *Format Document* and *Format Selection* produce edits only for the document they were run on. A [run over several files](several-files.md) lists the files first and edits them only after you confirm.
 - **No silent failures.** A refused format shows a notification (once per file and per outcome in a session, so format on save does not repeat it) and adds a line to the *Tidy Formatter* output channel every time. *Explain Last Format* gives the current reason.
 
 ## What the output channel records

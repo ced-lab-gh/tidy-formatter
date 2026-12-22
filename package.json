@@ -115,6 +115,26 @@
         "command": "tidy.createProjectConfig",
         "title": "Create Project Config",
         "category": "Tidy"
+      },
+      {
+        "command": "tidy.formatFiles",
+        "title": "Format Files...",
+        "category": "Tidy"
+      },
+      {
+        "command": "tidy.checkFiles",
+        "title": "Check Formatting...",
+        "category": "Tidy"
+      },
+      {
+        "command": "tidy.formatSelectedResources",
+        "title": "Format with Tidy",
+        "category": "Tidy"
+      },
+      {
+        "command": "tidy.checkSelectedResources",
+        "title": "Check Formatting with Tidy",
+        "category": "Tidy"
       }
     ],
     "languages": [
@@ -143,6 +163,28 @@
           "submenu": "tidy.editorContext",
           "group": "1_modification@99",
           "when": "editorLangId in tidy.supportedLanguages"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "tidy.formatSelectedResources",
+          "when": "explorerResourceIsFolder || resourceExtname =~ /^\\.(js|mjs|cjs|jsx|ts|mts|cts|tsx|css|scss|less|html|htm|json|jsonc|vue)$/i",
+          "group": "1_modification@99"
+        },
+        {
+          "command": "tidy.checkSelectedResources",
+          "when": "explorerResourceIsFolder || resourceExtname =~ /^\\.(js|mjs|cjs|jsx|ts|mts|cts|tsx|css|scss|less|html|htm|json|jsonc|vue)$/i",
+          "group": "1_modification@100"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "tidy.formatSelectedResources",
+          "when": "false"
+        },
+        {
+          "command": "tidy.checkSelectedResources",
+          "when": "false"
         }
       ],
       "tidy.editorContext": [

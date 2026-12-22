@@ -14,6 +14,7 @@
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { BATCH_EXTENSIONS } from '../../../src/batch/collect';
 
 const ROOT = path.resolve(__dirname, '../../..');
 
@@ -70,7 +71,12 @@ const EXPECTED_TITLES: Record<string, string> = {
   'tidy.showFormatHistory': 'Show Format History',
   // v0.5.0: read-only report of which formatter owns the active file's language.
   'tidy.whoFormats': 'Who Formats This File?',
-  'tidy.createProjectConfig': 'Create Project Config'
+  'tidy.createProjectConfig': 'Create Project Config',
+  // Several files at once: two palette commands and two Explorer entries.
+  'tidy.formatFiles': 'Format Files...',
+  'tidy.checkFiles': 'Check Formatting...',
+  'tidy.formatSelectedResources': 'Format with Tidy',
+  'tidy.checkSelectedResources': 'Check Formatting with Tidy'
 };
 
 /** The three active-file diagnostic commands gated by enablement, and only them. */
@@ -87,7 +93,7 @@ function findCommand(id: string): CommandContribution {
 }
 
 describe('manifest : command titles are Title Case (ADD-10)', () => {
-  it('contributes exactly the 10 known commands, no more, no less', () => {
+  it('contributes exactly the 14 known commands, no more, no less', () => {
     assert.deepEqual(
       manifest.contributes.commands.map((c) => c.command).sort(),
       Object.keys(EXPECTED_TITLES).sort()
@@ -217,10 +223,32 @@ describe('manifest : Tidy editor context submenu (ADD-10)', () => {
     }
   });
 
-  it('contributes no menu surface beyond editor/context and the submenu itself', () => {
+  it('contributes no menu surface beyond the editor, the Explorer and the palette', () => {
     assert.deepEqual(
       Object.keys(manifest.contributes.menus ?? {}).sort(),
-      ['editor/context', 'tidy.editorContext']
+      ['commandPalette', 'editor/context', 'explorer/context', 'tidy.editorContext']
+    );
+  });
+});
+
+describe('manifest : Explorer entries for several files', () => {
+  const RESOURCE_COMMANDS = ['tidy.formatSelectedResources', 'tidy.checkSelectedResources'];
+
+  it('offers them on folders and on every extension a run collects, without the context key', () => {
+    const items = manifest.contributes.menus?.['explorer/context'] ?? [];
+    assert.deepEqual(items.map((i) => i.command), RESOURCE_COMMANDS);
+    for (const { when } of items) {
+      // The key does not exist before activation: the Explorer must not need it.
+      assert.ok(!when!.includes(SUPPORTED_LANGUAGES_CONTEXT_KEY));
+      assert.ok(when!.startsWith('explorerResourceIsFolder || '));
+      assert.ok(when!.includes(`(${BATCH_EXTENSIONS.join('|')})$/i`), when);
+    }
+  });
+
+  it('keeps them out of the Command Palette, where they would have no selection', () => {
+    assert.deepEqual(
+      manifest.contributes.menus?.commandPalette,
+      RESOURCE_COMMANDS.map((command) => ({ command, when: 'false' }))
     );
   });
 });

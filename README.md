@@ -49,9 +49,10 @@ Vue needs a Vue language extension such as Volar. Indented `.sass` and Astro are
 
 ## What's new in 1.1
 
+- Format or check several files at once: a folder, the whole workspace, or the files changed in Git.
 - Vue `<script>` and `<script setup>` blocks are now formatted.
 - Tidy reads `.jsbeautifyrc` (the output can change in a project that has one), and can create a `.soukformatrc` from your settings.
-- New layout settings: CSS braces, method chains, attribute wrapping, `<head>` and `<body>` indentation, inline elements, two Prettier options.
+- New layout settings, from CSS braces to attribute wrapping and inline elements.
 - `@ts-ignore`, `@ts-expect-error` and `eslint-disable` line comments stay on their code, or the format is refused.
 - A stricter HTML check refuses a format that would add or remove a space between inline elements.
 - Format Selection keeps your indentation, and several valid LESS, SCSS, HTML and TypeScript files are no longer refused.
@@ -82,16 +83,18 @@ Indentation follows your editor (`editor.tabSize`, `editor.insertSpaces`). Proje
 
 ## Commands
 
-All ten Tidy commands live in the Command Palette (`Ctrl+Shift+P`) under the **Tidy**
+All twelve palette commands of Tidy live in the Command Palette (`Ctrl+Shift+P`) under the **Tidy**
 category, but three of them are **gated on the active language** and are listed only while a
 file Tidy supports is focused: *Show Effective Configuration*, *Preview Format (Diff)* and
 *Explain Last Format* carry `"enablement": "editorLangId in tidy.supportedLanguages"` in
-the manifest. The other seven are always listed.
+the manifest. The other nine are always listed.
 
 | Title | What it does |
 |---|---|
 | Tidy: Use Tidy as My Formatter | Make Tidy the default formatter for the languages you pick, then optionally turn on format on save. |
 | Tidy: Preview Format (Diff) | Show a read-only diff, then apply it if you want. |
+| Tidy: Format Files... | Format the whole workspace, a folder, or the files changed in Git, after you confirm. |
+| Tidy: Check Formatting... | List the files that need formatting. Writes nothing. |
 | Tidy: Explain Last Format | Say what the last format did on this file, or why it did nothing. |
 | Tidy: Who Formats This File? | Report which formatter VS Code would use and what happens on save. |
 | Tidy: Show Effective Configuration | List every option and where its value comes from. |
@@ -100,6 +103,8 @@ the manifest. The other seven are always listed.
 | Tidy: Migrate from JS-CSS-HTML Formatter | Import your old settings, after you confirm. |
 | Tidy: Open Playground | Open two messy scratch files to try Tidy on. |
 | Tidy: Report an Issue | Open a GitHub issue with your versions filled in. |
+
+In the Explorer, right-click files or folders for **Format with Tidy** and **Check Formatting with Tidy**. [How a run over several files works](docs/several-files.md).
 
 ## Ignore & coexistence
 

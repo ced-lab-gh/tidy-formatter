@@ -6,10 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [1.1.0] - 2026-12-22
 
-Tidy 1.1 formats the scripts of Vue files, reads `.jsbeautifyrc`, adds layout settings and a project config generator, keeps line directives on their code and fixes a series of refused files.
+Tidy 1.1 formats several files at once and the scripts of Vue files, reads `.jsbeautifyrc`, adds layout settings and a project config generator, keeps line directives on their code and fixes a series of refused files.
 
 ### Added
 
+- **Several files at once.** *Tidy: Format Files...* takes the whole workspace, a folder, or the files changed in Git. Every file goes through the settings, exclusions and equivalence check of *Format Document*. Tidy checks all the files without writing, asks for confirmation, then edits them in one undo step without saving.
+- *Tidy: Check Formatting...* runs the same check and writes nothing.
+- *Format with Tidy* and *Check Formatting with Tidy* in the Explorer context menu, for the selected files and folders.
 - **Vue scripts.** `<script>` and `<script setup>` blocks (`lang` absent, `js`, `ts`, `jsx` or `tsx`) are formatted and checked like the matching file. `tidy.vue.formatScript` (on by default) turns it off. `tidy.prettier.*` and the stylistic keys of `.prettierrc` apply to the TypeScript and JSX blocks.
 - `tidy-ignore-start` / `tidy-ignore-end` regions work inside the blocks of a `.vue` file and around whole blocks.
 - **`.jsbeautifyrc`** is read for the files js-beautify prints (new setting `tidy.jsbeautifyrc`, on by default). It wins over VS Code settings and loses to `.editorconfig`, `.prettierrc` and `.soukformatrc`. It is not read in Restricted Mode.
