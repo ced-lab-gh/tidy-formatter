@@ -2522,11 +2522,13 @@ describe('CHANGELOG : the 0.3.0 settings count is the count that shipped', () =>
     'tidy.prettier.singleAttributePerLine',
     'tidy.prettier.objectWrap',
     // 1.0.0 (ADD-15): the per-language switch for Vue single-file components.
-    'tidy.vue.enable'
+    'tidy.vue.enable',
+    // 1.1.0: the native .jsbeautifyrc layer.
+    'tidy.jsbeautifyrc'
   ];
 
-  it('the manifest declares 54 settings today', () => {
-    assert.equal(Object.keys(manifestProperties()).length, 54);
+  it('the manifest declares 55 settings today', () => {
+    assert.equal(Object.keys(manifestProperties()).length, 55);
   });
 
   it('today minus what landed after 0.3.0 is the 46 the entry now states', () => {
@@ -2572,8 +2574,8 @@ describe('CHANGELOG : the 0.3.0 settings count is the count that shipped', () =>
   it('the 0.5.0 entry names the six new settings and the new command', () => {
     const start = CHANGELOG.indexOf('## [0.5.0]');
     const entry = CHANGELOG.slice(start, CHANGELOG.indexOf('## [0.4.3]'));
-    // The last key (tidy.vue.enable) shipped in 1.0.0, not 0.5.0.
-    for (const key of ADDED_AFTER_030.slice(1, -1)) {
+    // The last two keys shipped in 1.0.0 and 1.1.0, not 0.5.0.
+    for (const key of ADDED_AFTER_030.slice(1, -2)) {
       assert.ok(entry.includes('`' + key + '`'), `0.5.0 must name ${key}`);
     }
     const entry100 = CHANGELOG.slice(
