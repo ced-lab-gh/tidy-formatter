@@ -63,12 +63,12 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up Node 20
-        uses: actions/setup-node@v4
+      - name: Set up Node 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '20'
+          node-version: '22'
           cache: npm
 
       # Gate 0 : version parity. On a tag push, the tag (minus its leading "v")
@@ -96,6 +96,14 @@ jobs:
       # Gate 1 : reproducible install from package-lock.json.
       - name: Install (npm ci)
         run: npm ci
+
+      # Gate 1.5 : no known high or critical advisory in a SHIPPED dependency. The
+      # moderate ones left sit in code Tidy never runs (the CLI of js-beautify).
+      # Blocking in ci.yml; here a signal only, so an advisory published this very
+      # morning cannot hold back a fix.
+      - name: Dependency audit (shipped dependencies)
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
 
       # Gate 2 : static analysis. A tag can be cut from a branch that never went
       # through ci.yml, so these run here too rather than being assumed.
@@ -304,7 +312,7 @@ jobs:
       # it the second attempt aborts on an existing artifact name.
       - name: Upload VSIX artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tidy-formatter-vsix
           path: tidy-formatter.vsix
