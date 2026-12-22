@@ -430,8 +430,15 @@ function runBeautifier(family: Family, source: string, resolved: ResolvedOptions
       return cssBeautify(source, mapCssOptions(resolved));
     case 'html':
       return htmlBeautify(source, mapHtmlOptions(resolved, source));
-    case 'js':
-      return jsBeautify(source, mapJsOptions(resolved));
+    case 'js': {
+      const options = mapJsOptions(resolved);
+      const first = jsBeautify(source, options);
+      // A leading `?` or `:` is moved to the line end, and only the next run then
+      // sees the lines it can join: take that run now.
+      return first !== source && /[ \t][?:]\r?\n/.test(first)
+        ? jsBeautify(first, options)
+        : first;
+    }
     case 'json':
       // Fast, comment-preserving JSON/JSONC path (jsonc-parser). Idempotent in a
       // single pass, so no fixed-point loop is needed for this family.
