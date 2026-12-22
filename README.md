@@ -60,7 +60,7 @@ Full list in the [changelog](CHANGELOG.md).
 
 ## Key settings
 
-Indentation follows your editor (`editor.tabSize`, `editor.insertSpaces`). Project files (`.editorconfig`, `.prettierrc`, `.soukformatrc`) win over VS Code settings.
+Indentation follows your editor (`editor.tabSize`, `editor.insertSpaces`). Project files (`.editorconfig`, `.prettierrc`, `.jsbeautifyrc`, `.soukformatrc`) win over VS Code settings.
 
 | Setting | Default | What it does |
 |---|---|---|
