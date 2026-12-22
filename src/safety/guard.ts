@@ -192,16 +192,21 @@ interface ParsedJs {
  * normalized comment texts tolerates reindentation and movement (both style)
  * while catching removal or alteration (both content).
  */
-function parseJs(code: string, plugins: BabelPlugins): ParsedJs {
+function parseJs(
+  code: string,
+  plugins: BabelPlugins,
+  sourceType: 'unambiguous' | 'script' = 'unambiguous'
+): ParsedJs {
   const { parse: babelParse } = requireGuardJsChunk();
   // Tokens only for a source that mentions a directive: they are quadratic.
   const hinted = LINE_DIRECTIVE_HINT.test(code);
   const tokens = hinted && tokensAffordable(code);
   const file = babelParse(code, {
     tokens,
-    sourceType: 'unambiguous',
+    sourceType,
     allowReturnOutsideFunction: true,
-    allowImportExportEverywhere: true,
+    // A script reading must not swallow a module: `import` has to fail there.
+    allowImportExportEverywhere: sourceType !== 'script',
     errorRecovery: false,
     plugins
   });
@@ -216,6 +221,29 @@ function parseJs(code: string, plugins: BabelPlugins): ParsedJs {
   };
 }
 
+
+// Annex B: a classic script reads `<!--` and a leading `-->` as line comments.
+const HTML_LIKE_COMMENT = /<!--|^[ \t]*-->/m;
+const HTML_LIKE_COMMENT_REASON =
+  'an HTML-like comment (<!-- or -->) would be read differently after formatting';
+
+/**
+ * The classic-script reading of a source that could hold HTML-like comments, ''
+ * otherwise. The module-first parse of `parseJs` reads operators there, on both
+ * sides alike. Compared IN ADDITION to it, so it can only refuse more.
+ */
+function classicReading(code: string, plugins: BabelPlugins): string {
+  if (!HTML_LIKE_COMMENT.test(code)) {
+    return '';
+  }
+  try {
+    const { program, comments } = parseJs(code, plugins, 'script');
+    return JSON.stringify([canonicalizeAst(program), comments]);
+  } catch (error: unknown) {
+    rethrowIfChunkLoadFailure(error);
+    return 'not a classic script';
+  }
+}
 
 /**
  * Apply JSX whitespace coalescing (the same algorithm Babel/React use for
@@ -900,6 +928,10 @@ export function astEqualJs(
     return rejected('comments were lost or altered by formatting');
   }
 
+  if (classicReading(input, plugins) !== classicReading(output, plugins)) {
+    return rejected(HTML_LIKE_COMMENT_REASON);
+  }
+
   // B3: a directive that survives must still govern the same line, which the
   // comment texts above cannot see. Stricter only: one more reason to refuse.
   if (inputParsed.directives === null || outputParsed.directives === null) {
@@ -1551,7 +1583,8 @@ function canonicalizeEmbeddedCode(
         return `verbatim:${raw}`;
       }
       const directives = directiveSignature(parsed.directives);
-      return `js:${JSON.stringify(canonicalizeAst(parsed.program))}|c:${JSON.stringify(parsed.comments)}|jsx:${boundaries}|d:${directives}`;
+      const classic = classicReading(body, BABEL_PLUGINS_JSX);
+      return `h:${classic}|js:${JSON.stringify(canonicalizeAst(parsed.program))}|c:${JSON.stringify(parsed.comments)}|jsx:${boundaries}|d:${directives}`;
     } catch (error: unknown) {
       rethrowIfChunkLoadFailure(error);
       return `verbatim:${raw}`;

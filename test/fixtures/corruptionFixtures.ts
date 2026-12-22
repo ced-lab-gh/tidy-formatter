@@ -126,6 +126,24 @@ export const corruptionFixtures: CorruptionFixture[] = [
     stillParses: true
   },
 
+  {
+    id: 'CORR-JS-HTML-COMMENT-SPLIT',
+    desc: 'a classic-script <!-- comment turned into code is a runtime error, must be rejected',
+    category: 'js',
+    lang: 'javascript',
+    input: 'foo()\n<!-- hide\nbar()',
+    output: 'foo() <\n!--hide\nbar()',
+    stillParses: true
+  },
+  {
+    id: 'CORR-HTML-SCRIPT-HTML-COMMENT-SPLIT',
+    desc: 'the same split inside a <script> of a page, must be rejected',
+    category: 'html',
+    lang: 'html',
+    input: '<script>\nfoo()\n<!-- hide\nbar()\n</script>',
+    output: '<script>\nfoo() <\n!--hide\nbar()\n</script>',
+    stillParses: true
+  },
   // ======================================================================
   // JSX : boundary/structure corruptions (whitespace-insignificant to babel)
   // ======================================================================
