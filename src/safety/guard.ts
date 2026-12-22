@@ -595,12 +595,35 @@ export function jsxBoundaryFingerprintOfSource(code: string, lang?: LangId): str
   return jsxBoundaryFingerprint(parseJs(code, babelPluginsFor(lang)).program, code);
 }
 
+// What Babel says of `export const a: string;`, valid in a declaration file only.
+const AMBIENT_CONST_ERROR = 'Missing initializer in const declaration';
+const DTS_BABEL_PLUGINS: BabelPlugins = [
+  ['typescript', { dts: true }],
+  'decorators-legacy',
+  'decoratorAutoAccessors'
+];
+
+function failsAsAmbient(code: string, plugins: BabelPlugins): boolean {
+  try {
+    parseJs(code, plugins);
+    return false;
+  } catch (error: unknown) {
+    rethrowIfChunkLoadFailure(error);
+    return describeError(error).startsWith(AMBIENT_CONST_ERROR);
+  }
+}
+
 /**
  * Structural AST equality for JS/TS/JSX/TSX using @babel/parser, ignoring source
  * positions and comments (semantic equivalence modulo whitespace/style), plus a
  * JSX tag-boundary integrity check (see `jsxBoundaryFingerprint`).
  */
-export function astEqualJs(input: string, output: string, lang?: LangId): GuardVerdict {
+export function astEqualJs(
+  input: string,
+  output: string,
+  lang?: LangId,
+  plugins: BabelPlugins = babelPluginsFor(lang)
+): GuardVerdict {
   // ADD-11: acquire the verifier BEFORE any try/catch that maps parse errors to
   // rejected(...), and rethrow a ChunkLoadError from those catches anyway (see
   // rethrowIfChunkLoadFailure). A chunk LOAD failure must escape guard.check as
@@ -610,7 +633,6 @@ export function astEqualJs(input: string, output: string, lang?: LangId): GuardV
   // classification is the same on every path.
   requireGuardJsChunk();
 
-  const plugins = babelPluginsFor(lang);
   const jsxEnabled = plugins.some((plugin) => plugin === 'jsx');
 
   let inputParsed: ParsedJs;
@@ -618,6 +640,16 @@ export function astEqualJs(input: string, output: string, lang?: LangId): GuardV
     inputParsed = parseJs(input, plugins);
   } catch (error: unknown) {
     rethrowIfChunkLoadFailure(error);
+    // A declaration file: when BOTH sides fail for that reason alone, BOTH are
+    // read again in dts mode. One grammar for the two, so nothing else loosens.
+    if (
+      lang === 'typescript' &&
+      plugins !== DTS_BABEL_PLUGINS &&
+      describeError(error).startsWith(AMBIENT_CONST_ERROR) &&
+      failsAsAmbient(output, plugins)
+    ) {
+      return astEqualJs(input, output, lang, DTS_BABEL_PLUGINS);
+    }
     // The original source did not parse. We cannot prove equivalence, so we are
     // conservative and refuse to apply (the file is left untouched upstream).
     return rejected(`input did not parse: ${describeError(error)}`);
