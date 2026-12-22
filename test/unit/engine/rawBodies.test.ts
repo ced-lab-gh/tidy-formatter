@@ -67,6 +67,19 @@ describe('engine : script and style bodies kept verbatim', () => {
     });
   }
 
+  it('keeps the islands of a body an ignore region only partly covers', () => {
+    const code = [
+      '<script type="text/template">',
+      '{{  a  }}',
+      '<!-- tidy-ignore-start -->',
+      '</script>',
+      '<!-- tidy-ignore-end -->'
+    ].join('\n');
+    const plan = buildMaskPlan('html', code, 'document');
+    assert.ok(plan.mask);
+    assert.ok(!plan.mask.engineInput.includes('{{  a  }}'));
+  });
+
   it('counts the islands of the page, not the bodies', () => {
     const template = '<script type="text/template"><b>x</b></script>';
     assert.equal(buildMaskPlan('html', template, 'document').templateIslandCount, 0);

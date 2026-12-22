@@ -731,7 +731,12 @@ export function buildMaskPlan(
   // drops anything the front matter placeholder already hides, so no span is
   // ever masked twice.
   const located = templateIslandSpansFor(input, context, findHtmlTemplateIslandSpans);
-  const bodies = templateIslandSpansFor(input, context, findVerbatimBodySpans);
+  // A body the region layer cuts across is left out BEFORE it can swallow the
+  // islands it holds.
+  const bodies = throughRegionLayer(
+    templateIslandSpansFor(input, context, findVerbatimBodySpans),
+    region
+  );
   const islandSpans = throughRegionLayer(withBodies(located, bodies), region);
   // Which placeholders stand for a whole body (their index follows the spans).
   const bodyIndexes = new Set<number>(
