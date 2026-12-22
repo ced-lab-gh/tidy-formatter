@@ -74,6 +74,7 @@
 // mocha + tsx (test/unit/engine/maskPlan.test.ts).
 import type { LangId } from '../types';
 import type { ProtectedSpan } from './sliceEdges';
+import { findVerbatimBodySpans } from './rawBodies';
 import { scanMarkers, type MarkerScan, type ProtectedRange } from '../ignore/markers';
 import { applyMask, restoreMask } from '../ignore/mask';
 import {
@@ -524,13 +525,14 @@ function buildRegionLayer(
  */
 function templateIslandSpansFor(
   input: string,
-  context: MaskContext | undefined
+  context: MaskContext | undefined,
+  find: (text: string) => readonly TemplateIslandSpan[]
 ): readonly TemplateIslandSpan[] {
   const source =
     context === undefined || context.documentText === undefined
       ? { text: input, offset: 0 }
       : { text: context.documentText, offset: context.inputOffset };
-  const located = findHtmlTemplateIslandSpans(source.text).map((span) => ({
+  const located = find(source.text).map((span) => ({
     start: span.start,
     end: span.end,
     kind: 'region' as const
@@ -539,6 +541,38 @@ function templateIslandSpansFor(
     start: range.start,
     end: range.end
   }));
+}
+
+/**
+ * The islands and the verbatim script/style bodies as ONE sorted, disjoint list.
+ * A body swallows the islands inside it; a body an island only partly covers is
+ * left out, so the island keeps its protection.
+ */
+function withBodies(
+  islands: readonly TemplateIslandSpan[],
+  bodies: readonly TemplateIslandSpan[]
+): readonly TemplateIslandSpan[] {
+  const inside = (island: TemplateIslandSpan, body: TemplateIslandSpan): boolean =>
+    body.start <= island.start && island.end <= body.end;
+  const touches = (a: TemplateIslandSpan, b: TemplateIslandSpan): boolean =>
+    a.start < b.end && b.start < a.end;
+  const kept = bodies.filter((body) =>
+    islands.every((island) => !touches(island, body) || inside(island, body))
+  );
+  return [...islands.filter((island) => !kept.some((body) => inside(island, body))), ...kept].sort(
+    (a, b) => a.start - b.start
+  );
+}
+
+/**
+ * The printer puts a masked <script>/<style> body on lines of its own. Those
+ * bytes are dropped: the body brings its own edges back.
+ */
+function glueBodies(output: string, bodies: ReadonlySet<number>): string {
+  return output.replace(
+    />[ \t\r\n]*(tidytplisland(\d+)endisland)[ \t\r\n]*<\//g,
+    (match, token: string, index: string) => (bodies.has(Number(index)) ? `>${token}</` : match)
+  );
 }
 
 /** Whether the two half-open spans share at least one byte. */
@@ -696,10 +730,16 @@ export function buildMaskPlan(
   // islands it cuts through; then carried across the region layer, which also
   // drops anything the front matter placeholder already hides, so no span is
   // ever masked twice.
-  const islandSpans = throughRegionLayer(
-    templateIslandSpansFor(input, context),
-    region
+  const located = templateIslandSpansFor(input, context, findHtmlTemplateIslandSpans);
+  const bodies = templateIslandSpansFor(input, context, findVerbatimBodySpans);
+  const islandSpans = throughRegionLayer(withBodies(located, bodies), region);
+  // Which placeholders stand for a whole body (their index follows the spans).
+  const bodyIndexes = new Set<number>(
+    islandSpans.flatMap((span, index) =>
+      bodies.some((body) => body.start === span.start && body.end === span.end) ? [index] : []
+    )
   );
+  const islandCount = throughRegionLayer(located, region).length;
   const outcome = maskTemplateIslandSpans(
     base,
     inRegionCoordinates(islandSpans, region)
@@ -707,14 +747,14 @@ export function buildMaskPlan(
 
   if (outcome.kind === 'collision') {
     return {
-      templateIslandCount: frontMatterCount + outcome.islandCount,
+      templateIslandCount: frontMatterCount + islandCount,
       unhonouredIgnore,
       abortReason: TEMPLATE_COLLISION_REASON
     };
   }
   if (outcome.kind === 'unusable') {
     return {
-      templateIslandCount: frontMatterCount + outcome.islandCount,
+      templateIslandCount: frontMatterCount + islandCount,
       unhonouredIgnore,
       abortReason: TEMPLATE_ISLAND_SPANS_UNUSABLE_REASON
     };
@@ -729,7 +769,7 @@ export function buildMaskPlan(
 
   const islands = outcome.islands;
   return {
-    templateIslandCount: frontMatterCount + islands.length,
+    templateIslandCount: frontMatterCount + islandCount,
     unhonouredIgnore,
     mask: {
       engineInput: outcome.masked,
@@ -740,7 +780,10 @@ export function buildMaskPlan(
       protectedSpans: mergedSpans(region ? region.ranges : [], islandSpans),
       restore: (engineOutput: string): RestoreOutcome => {
         // Reverse of masking order: islands first, then regions.
-        const restored = restoreTemplateIslandsChecked(engineOutput, islands);
+        const restored = restoreTemplateIslandsChecked(
+          glueBodies(engineOutput, bodyIndexes),
+          islands
+        );
         if (restored === undefined) {
           return { ok: false, reason: TEMPLATE_RESTORE_FAILED_REASON };
         }

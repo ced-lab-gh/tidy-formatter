@@ -1157,7 +1157,7 @@ function asciiLowerCase(value: string): string {
  * JavaScript type matches, so it is not executable. parse5 lower-cases attribute
  * names already.
  */
-function scriptType(attrs: Array<{ name: string; value: string }> | undefined): {
+export function scriptType(attrs: Array<{ name: string; value: string }> | undefined): {
   type: string;
   fromLanguage: boolean;
 } {
@@ -1180,7 +1180,7 @@ function scriptType(attrs: Array<{ name: string; value: string }> | undefined): 
 // <script> types that carry JS to execute. Anything else (application/json,
 // importmap, application/ld+json, a template type, ...) is opaque data and is
 // compared as canonical JSON when it parses, else verbatim.
-const JS_SCRIPT_TYPES = new Set([
+export const JS_SCRIPT_TYPES = new Set([
   'text/javascript',
   'application/javascript',
   'text/ecmascript',
