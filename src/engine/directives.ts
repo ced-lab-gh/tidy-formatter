@@ -5,10 +5,13 @@
 //      `prettier-ignore` (Prettier), or the governed line wrapped in
 //      `beautify ignore` markers (js-beautify), then put the source text back;
 //   3. if that still does not hold, return step 1: the guard judges it.
+// A `// eslint-disable-line` that ends a line of code is first taken out of step
+// 2's text, then put back at the end of the printed line with the same tokens.
 // Nothing here is trusted: whatever is returned goes through the guard.
 //
 // PURE: MUST NOT import 'vscode'.
 import {
+  codeLines,
   directiveSignature,
   lineDirectives,
   LINE_DIRECTIVE_HINT,
@@ -131,6 +134,76 @@ async function viaBeautifyIgnore(
   return code === undefined ? undefined : unwrapLines(await format(withCode(req, code)));
 }
 
+type Protect = typeof viaPrettierIgnore;
+
+/** A `//` comment governing the code before it on its own line. */
+function endsItsLine(code: string, site: LineDirective): boolean {
+  return (
+    code.startsWith('//', site.start) &&
+    site.text.startsWith('eslint-disable-line') &&
+    site.governed !== '[]'
+  );
+}
+
+/**
+ * Put each comment at the end of the printed line holding the tokens it governed,
+ * or undefined when that line is not the only one, before and after.
+ */
+function reattach(
+  output: string,
+  req: FormatRequest,
+  tails: readonly LineDirective[]
+): string | undefined {
+  const before = codeLines(req.code, req.languageId);
+  const after = codeLines(output, req.languageId);
+  if (before === null || after === null) {
+    return undefined;
+  }
+  const inserts: Array<{ at: number; text: string }> = [];
+  for (const site of tails) {
+    const found = after.filter((line) => line.governed === site.governed);
+    if (found.length !== 1 || before.filter((l) => l.governed === site.governed).length !== 1) {
+      return undefined;
+    }
+    inserts.push({ at: found[0].end, text: ` ${req.code.slice(site.start, site.end)}` });
+  }
+  // From the last one, so the earlier offsets stay valid.
+  return inserts
+    .sort((a, b) => b.at - a.at)
+    .reduce((text, { at, text: comment }) => text.slice(0, at) + comment + text.slice(at), output);
+}
+
+/** Format without the end-of-line directives, then put them back. */
+async function viaLineEnd(
+  req: FormatRequest,
+  moved: readonly LineDirective[],
+  format: Format,
+  protect: Protect
+): Promise<string | undefined> {
+  const tails: LineDirective[] = [];
+  const others: LineDirective[] = [];
+  let code = '';
+  let done = 0;
+  for (const site of moved) {
+    if (endsItsLine(req.code, site)) {
+      tails.push(site);
+      code += req.code.slice(done, site.start).replace(/[ \t]+$/, '');
+      done = site.end;
+    } else {
+      const shift = code.length - done; // of every offset from `done` on
+      others.push({ ...site, start: site.start + shift, end: site.end + shift });
+    }
+  }
+  if (tails.length === 0) {
+    return undefined;
+  }
+  const stripped = withCode(req, code + req.code.slice(done));
+  const output = others.length
+    ? await protect(stripped, others, format)
+    : await format(stripped);
+  return output === undefined ? undefined : reattach(output, req, tails);
+}
+
 function scriptBodies(html: string): string[] {
   return [...html.matchAll(HTML_SCRIPT)].map((match) => match[2]);
 }
@@ -208,6 +281,10 @@ export async function preserveDirectives(
     return output;
   }
   const protect = engineId === 'prettier' ? viaPrettierIgnore : viaBeautifyIgnore;
+  const rejoined = await viaLineEnd(req, moved, format, protect);
+  if (rejoined !== undefined && holds(before, rejoined, req.languageId)) {
+    return rejoined;
+  }
   const retried = await protect(req, moved, format);
   return retried !== undefined && holds(before, retried, req.languageId) ? retried : output;
 }

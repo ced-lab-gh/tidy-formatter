@@ -774,6 +774,32 @@ function closesWhatItOpens(tokens: readonly CodeToken[]): boolean {
   return depth === 0 && backticks % 2 === 0;
 }
 
+function tokensByLine(
+  starts: readonly number[],
+  tokens: readonly CodeToken[]
+): Map<number, CodeToken[]> {
+  const byLine = new Map<number, CodeToken[]>();
+  for (const token of tokens) {
+    const line = lineOf(starts, token.start);
+    const onLine = byLine.get(line);
+    if (onLine === undefined) {
+      byLine.set(line, [token]);
+    } else {
+      onLine.push(token);
+    }
+  }
+  return byLine;
+}
+
+/** A line's tokens, without its trailing commas and semicolons. */
+function governedOf(onLine: readonly CodeToken[]): string {
+  let last = onLine.length;
+  while (last > 0 && (onLine[last - 1].label === ',' || onLine[last - 1].label === ';')) {
+    last -= 1;
+  }
+  return JSON.stringify(onLine.slice(0, last).map((token) => token.key));
+}
+
 function readLineDirectives(
   code: string,
   comments: readonly RawComment[],
@@ -788,16 +814,7 @@ function readLineDirectives(
     return null;
   }
   const starts = lineStartsOf(code);
-  const byLine = new Map<number, CodeToken[]>();
-  for (const token of tokens) {
-    const line = lineOf(starts, token.start);
-    const onLine = byLine.get(line);
-    if (onLine === undefined) {
-      byLine.set(line, [token]);
-    } else {
-      onLine.push(token);
-    }
-  }
+  const byLine = tokensByLine(starts, tokens);
   const sites: LineDirective[] = [];
   for (const comment of found) {
     const { start, end } = comment;
@@ -816,13 +833,9 @@ function readLineDirectives(
       line = next === undefined ? starts.length : lineOf(starts, next.start);
     }
     const onLine = byLine.get(line) ?? [];
-    let last = onLine.length;
-    while (last > 0 && (onLine[last - 1].label === ',' || onLine[last - 1].label === ';')) {
-      last -= 1;
-    }
     sites.push({
       text: comment.value.replace(/\s+/g, ' ').trim(),
-      governed: JSON.stringify(onLine.slice(0, last).map((token) => token.key)),
+      governed: governedOf(onLine),
       start,
       end,
       line,
@@ -853,6 +866,45 @@ export function lineDirectives(code: string, lang: LangId): readonly LineDirecti
   } catch (error: unknown) {
     rethrowIfChunkLoadFailure(error);
     return null; // Not parsable: the guard judges the output on its own.
+  }
+}
+
+/** A line that holds code: its tokens spelled like `governed`, and where it ends. */
+export interface CodeLine {
+  readonly governed: string;
+  readonly end: number;
+}
+
+/** For engine/directives.ts, to find a governed line again. Never a verdict. */
+export function codeLines(code: string, lang: LangId): readonly CodeLine[] | null {
+  const { parse: babelParse } = requireGuardJsChunk();
+  if (!tokensAffordable(code)) {
+    return null;
+  }
+  try {
+    const file = babelParse(code, {
+      tokens: true,
+      sourceType: 'unambiguous',
+      allowReturnOutsideFunction: true,
+      allowImportExportEverywhere: true,
+      errorRecovery: false,
+      plugins: babelPluginsFor(lang)
+    });
+    const tokens = codeTokens(file.tokens ?? []);
+    if (tokens === null) {
+      return null;
+    }
+    const starts = lineStartsOf(code);
+    return [...tokensByLine(starts, tokens)].map(([line, onLine]) => {
+      const text = code.slice(starts[line], starts[line + 1] ?? code.length);
+      return {
+        governed: governedOf(onLine),
+        end: starts[line] + text.replace(/[\r\n\u2028\u2029]+$/, '').length
+      };
+    });
+  } catch (error: unknown) {
+    rethrowIfChunkLoadFailure(error);
+    return null;
   }
 }
 
