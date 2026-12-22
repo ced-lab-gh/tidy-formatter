@@ -502,7 +502,10 @@ function runBeautifier(
       // sees the lines it can join: take that run now.
       const settled =
         first !== source && /[ \t][?:]\r?\n/.test(first) ? jsBeautify(first, options) : first;
-      return joinImportAttributes(settled);
+      // Already written that way (a template literal can hold it): not ours to join.
+      return source.search(BROKEN_IMPORT_ATTRIBUTES) === -1
+        ? joinImportAttributes(settled)
+        : settled;
     }
     case 'json':
       // Fast, comment-preserving JSON/JSONC path (jsonc-parser). Idempotent in a
@@ -616,7 +619,13 @@ export class JsBeautifyEngine implements Engine {
       return req.code;
     }
 
-    const beautifiedSelection = beautify(selected);
+    // Started mid-line, a multi-line comment has lost the indentation its other
+    // lines are read against: give it back, or they move right at every format.
+    const source =
+      family === 'js' && req.startsMidLine
+        ? (req.baseIndent ?? '') + selected.replace(/^[ \t]+/, '')
+        : selected;
+    const beautifiedSelection = beautify(source);
 
     // Apply only whitespace-level post-processing (trim + EOL) to the selection;
     // suppress the final-newline policy by clearing it for this sub-format. The

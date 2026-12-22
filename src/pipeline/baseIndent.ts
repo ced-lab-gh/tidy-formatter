@@ -28,9 +28,15 @@ export function baseIndentOf(text: string, start: number, end: number): string {
 /** A span a line start must not fall into: [from, to], both ends excluded. */
 type Verbatim = readonly [number, number];
 
-/** Comments and strings of a stylesheet or a JSON text, in one linear read. */
+/**
+ * Comments and strings of a stylesheet or a JSON text, in one linear read. An
+ * unquoted url() is read whole (and ignored): its `//` opens no comment.
+ */
 const CSS_OR_JSON_TOKEN =
-  /"(?:\\[\s\S]|[^"\\\r\n])*"|'(?:\\[\s\S]|[^'\\\r\n])*'|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g;
+  /"(?:\\[\s\S]|[^"\\\r\n])*"|'(?:\\[\s\S]|[^'\\\r\n])*'|\/\*[\s\S]*?\*\/|url\([^"'()\r\n]*\)/gi;
+/** The same, for the languages that also have `//` comments. */
+const TOKEN_WITH_LINE_COMMENT = new RegExp(`${CSS_OR_JSON_TOKEN.source}|//[^\\r\\n]*`, 'gi');
+const LINE_COMMENT_LANGS: ReadonlySet<LangId> = new Set<LangId>(['scss', 'less', 'jsonc']);
 
 const JS_FAMILY: ReadonlySet<LangId> = new Set<LangId>([
   'javascript',
@@ -50,10 +56,10 @@ function isRealigned(comment: string): boolean {
 /** The spans of `printed` whose lines are the source's own bytes. */
 function verbatimSpans(languageId: LangId, printed: string): Verbatim[] | undefined {
   if (!JS_FAMILY.has(languageId)) {
-    return Array.from(printed.matchAll(CSS_OR_JSON_TOKEN), (match) => [
-      match.index,
-      match.index + match[0].length
-    ]);
+    const token = LINE_COMMENT_LANGS.has(languageId) ? TOKEN_WITH_LINE_COMMENT : CSS_OR_JSON_TOKEN;
+    return Array.from(printed.matchAll(token))
+      .filter((match) => !/^url/i.test(match[0]))
+      .map((match) => [match.index, match.index + match[0].length] as const);
   }
   const parsed = parseDocument(languageId, printed);
   const ignored = findPrettierIgnoredNodes(languageId, printed);

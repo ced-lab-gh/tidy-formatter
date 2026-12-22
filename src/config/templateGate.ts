@@ -5,7 +5,7 @@
 // a re-indent the guard cannot object to.
 //
 // PURE and linear. MUST NOT import 'vscode'.
-import { islandEnd, type TemplateIslandSpan } from './templates';
+import { islandEnd, type OpenQuotes, type TemplateIslandSpan } from './templates';
 
 /** languageIds formatted as templates once tidy.templates.enable is on. */
 export const TEMPLATE_LANGUAGE_IDS: readonly string[] = [
@@ -72,8 +72,8 @@ function isOneTag(name: string, rest: string): boolean {
  * Where a {% %} tag ends; for a verbatim block, where its end tag ends. -1 when
  * a block that must close does not.
  */
-function statementEnd(text: string, at: number, firstEnd: number): number {
-  const end = islandEnd(text, at, '%}', firstEnd);
+function statementEnd(text: string, at: number, firstEnd: number, open: OpenQuotes): number {
+  const end = islandEnd(text, at, '%}', firstEnd, open);
   const tag = BLOCK_TAG.exec(text.slice(at, end));
   if (tag === null || !VERBATIM_BLOCKS.has(tag[1]) || isOneTag(tag[1], tag[2])) {
     return end;
@@ -88,14 +88,14 @@ function statementEnd(text: string, at: number, firstEnd: number): number {
 }
 
 /** End of the construct opened by `opener` at `at`: -1 unclosed, or no island. */
-function constructEnd(text: string, at: number, opener: string): number {
+function constructEnd(text: string, at: number, opener: string, open: OpenQuotes): number {
   if (opener === '{{{{') {
     RAW_HELPER.lastIndex = at;
-    const open = RAW_HELPER.exec(text);
-    if (open === null) {
+    const helper = RAW_HELPER.exec(text);
+    if (helper === null) {
       return -1;
     }
-    const name = open[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const name = helper[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return matchEnd(text, new RegExp(`\\{\\{\\{\\{~?/\\s*${name}\\s*~?\\}\\}\\}\\}`, 'g'), at);
   }
   if (opener === '{{{') {
@@ -112,7 +112,7 @@ function constructEnd(text: string, at: number, opener: string): number {
       return matchEnd(text, /--~?\}\}/g, comment.lastIndex);
     }
     const first = after(text, '}}', at + 2);
-    return first === -1 ? -1 : islandEnd(text, at, '}}', first);
+    return first === -1 ? -1 : islandEnd(text, at, '}}', first, open);
   }
   if (opener === '<%' && text[at + 2] === '#') {
     return after(text, '%>', at + 2);
@@ -122,7 +122,9 @@ function constructEnd(text: string, at: number, opener: string): number {
   if (first === -1) {
     return -1;
   }
-  return opener === '{%' ? statementEnd(text, at, first) : islandEnd(text, at, closer, first);
+  return opener === '{%'
+    ? statementEnd(text, at, first, open)
+    : islandEnd(text, at, closer, first, open);
 }
 
 /** Openers minified CSS or JS can hold on their own, with their closer. */
@@ -138,11 +140,12 @@ export function scanTemplate(text: string): TemplateScan {
   const spans: TemplateIslandSpan[] = [];
   // Closers known to be missing: keeps a file full of stray openers linear.
   const missing = new Set<string>();
+  const open: OpenQuotes = new Map();
   const openers = new RegExp(OPENER);
   let match = openers.exec(text);
   while (match !== null) {
     const opener = match[0];
-    const end = missing.has(opener) ? -1 : constructEnd(text, match.index, opener);
+    const end = missing.has(opener) ? -1 : constructEnd(text, match.index, opener, open);
     if (end !== -1) {
       spans.push({ start: match.index, end });
       openers.lastIndex = end;

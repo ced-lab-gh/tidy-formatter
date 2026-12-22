@@ -3,7 +3,9 @@
 //   - a script that is neither JavaScript nor JSON (text/template, x-template):
 //     the guard compares it verbatim, so a re-indent refused the whole page;
 //   - a body holding a template island outside any string: it is not parsable as
-//     written, so the same verbatim comparison applies.
+//     written, so the same verbatim comparison applies;
+//   - a body opening with `<!--`, the old way to hide it: the printer splits its
+//     closing `//-->`, and the guard refused the whole page.
 // Masking only keeps bytes as they are and the guard still judges the result, so
 // a misread here costs a layout, never a change.
 //
@@ -63,8 +65,9 @@ function mustStayVerbatim(
   body: string,
   find: IslandFinder
 ): boolean {
-  if (body.trim() === '') {
-    return false;
+  const code = body.trim();
+  if (code === '' || code.startsWith('<!--')) {
+    return code !== '';
   }
   if (tag === 'style') {
     return hasIslandInCode(body, false, find);

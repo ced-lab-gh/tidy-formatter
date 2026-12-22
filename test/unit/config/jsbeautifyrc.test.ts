@@ -116,6 +116,20 @@ describe('config : the .jsbeautifyrc layer', () => {
     assert.equal(diagnose('css', 'sub/a.css').options.tabSize, 7);
   });
 
+  it('never throws on a very deeply nested file', () => {
+    host.write({ '.jsbeautifyrc': '{"a":'.repeat(20000) + '1' + '}'.repeat(20000) });
+    const d = diagnose('css', 'a.css');
+    assert.equal(d.options.tabSize, 4);
+    assert.equal(d.jsbeautifyrcWarnings.length, 1);
+  });
+
+  it('caps the warnings of a file full of unknown keys', () => {
+    rc(Object.fromEntries(Array.from({ length: 500 }, (_, i) => [`nope${i}`, 1])));
+    const { jsbeautifyrcWarnings } = diagnose('css', 'a.css');
+    assert.equal(jsbeautifyrcWarnings.length, 21);
+    assert.equal(jsbeautifyrcWarnings[20], '.jsbeautifyrc: and 480 more warnings.');
+  });
+
   it('ignores a malformed or oversized file, and says so', () => {
     for (const content of ['{"indent_size": ', `{"a": "${'x'.repeat(1_048_577)}"}`]) {
       host.write({ '.jsbeautifyrc': content });

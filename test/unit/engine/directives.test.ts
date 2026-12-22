@@ -54,6 +54,14 @@ describe('engine/directives: the governed line stays whole (Prettier)', () => {
   });
 });
 
+describe('engine/directives: beside a prettier-ignore of the source', () => {
+  it('still protects a directive, and leaves the ignored node alone', async () => {
+    const code = `// prettier-ignore\nconst m = [1,0,\n  0,1];\n// @ts-ignore\nfoo(${LONG}, ${LONG}, ${LONG});\n/* prettier-ignore */\nconst  n  = 1;\n`;
+    const out = await preserved('typescript', code);
+    assert.equal(out, code);
+  });
+});
+
 describe('engine/directives: js-beautify path and HTML scripts', () => {
   it('keeps a governed line of a plain .js file on one line', async () => {
     const out = await preserved(
@@ -125,5 +133,28 @@ describe('engine/directives: what cannot be kept is refused by the guard', () =>
     assert.equal(guard.check('html', page(code), page(moved)).equivalent, false);
     assert.equal(guard.check('vue', page(code), page(moved)).equivalent, false);
     assert.equal(guard.check('html', page(code), page(`  ${code}`)).equivalent, true);
+  });
+});
+
+describe('engine/directives: eslint-disable-line at the end of an opening line', () => {
+  const cases: Array<[string, LangId, string]> = [
+    ['class', 'typescriptreact', 'class A extends Component { // eslint-disable-line react/prefer-stateless-function\n  render(){return <div/>}\n}\n'],
+    ['hook', 'javascriptreact', 'useEffect(() => { // eslint-disable-line\n  doIt( );\n}, []);\n'],
+    ['interface', 'typescript', 'interface A { // eslint-disable-line\n  b:string\n}\n'],
+    ['function, CRLF', 'typescript', 'function f(a: any) { // eslint-disable-line\r\n  return a\r\n}\r\n'],
+    ['with a moved next-line one', 'typescript', `// @ts-ignore\nfoo(${LONG}, ${LONG}, ${LONG});\nfunction f() { // eslint-disable-line\n  g( )\n}\n`]
+  ];
+  for (const [name, lang, code] of cases) {
+    it(name, async () => {
+      const out = await preserved(lang, code);
+      assert.match(out, /\{ \/\/ eslint-disable-line[^\r\n]*\r?\n/);
+    });
+  }
+
+  it('does not pick between two identical lines: the guard refuses as before', async () => {
+    const hook = 'useEffect(() => { // eslint-disable-line\n  doIt( );\n}, []);\n';
+    const code = hook + hook;
+    const out = await format('javascriptreact', code);
+    assert.equal(guard.check('javascriptreact', code, out).equivalent, false);
   });
 });

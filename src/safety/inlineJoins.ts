@@ -6,6 +6,7 @@
 // is compared IN ADDITION to the tree, so it can only make the guard refuse more.
 //
 // PURE and linear in the size of the tree.
+import { inlineDisplay } from './htmlWhitespace';
 
 /** The guard's verdict when only the joins differ. */
 export const INLINE_JOINS_REASON = 'white space between inline elements changed after formatting';
@@ -18,6 +19,7 @@ export interface JoinNode {
   value?: string;
   childNodes?: JoinNode[];
   content?: JoinNode;
+  attrs?: Array<{ name: string; value: string }>;
 }
 
 /** Elements that start a new line box, so white space at their edges is not drawn. */
@@ -110,10 +112,13 @@ export function renderedJoins(root: JoinNode): string {
     }
     const foreign = node.namespaceURI !== undefined && node.namespaceURI !== HTML_NAMESPACE;
     // In SVG and MathML only the inside of <text> flows like a line of words.
+    // A block element its own style lays out in the line: more joins to compare.
+    const display = BLOCK_ELEMENTS.has(tag) ? inlineDisplay(node.attrs) : undefined;
     const block =
-      BLOCK_ELEMENTS.has(tag) || (foreign && !inSvgText && tag !== 'svg' && tag !== 'math');
+      (BLOCK_ELEMENTS.has(tag) && display === undefined) ||
+      (foreign && !inSvgText && tag !== 'svg' && tag !== 'math');
     const textInside = inSvgText || (foreign && tag === 'text');
-    if (!block && BOX_ELEMENTS.has(tag)) {
+    if (!block && (BOX_ELEMENTS.has(tag) || display === 'box')) {
       atom();
       apart(kids, textInside);
       return;
