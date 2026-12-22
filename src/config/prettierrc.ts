@@ -200,7 +200,8 @@ const RC_STYLISTIC_BOOLEAN_KEYS: ReadonlySet<string> = new Set<string>([
   'jsxSingleQuote',
   'bracketSpacing',
   'bracketSameLine',
-  'singleAttributePerLine'
+  'singleAttributePerLine',
+  'experimentalTernaries'
 ]);
 
 /**
@@ -210,7 +211,8 @@ const RC_STYLISTIC_BOOLEAN_KEYS: ReadonlySet<string> = new Set<string>([
 const RC_STYLISTIC_STRING_ENUMS: Readonly<Record<string, readonly string[]>> = {
   trailingComma: ['none', 'es5', 'all'],
   arrowParens: ['always', 'avoid'],
-  objectWrap: ['preserve', 'collapse']
+  objectWrap: ['preserve', 'collapse'],
+  experimentalOperatorPosition: ['start', 'end']
 };
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

@@ -116,7 +116,8 @@ const PRETTIER_BOOLEAN_KEYS = [
   'jsxSingleQuote',
   'bracketSpacing',
   'bracketSameLine',
-  'singleAttributePerLine'
+  'singleAttributePerLine',
+  'experimentalTernaries'
 ] as const;
 
 // NOTE: `quoteProps` is deliberately absent : it changes an object key's AST node
@@ -131,7 +132,8 @@ const PRETTIER_BOOLEAN_KEYS = [
 const PRETTIER_STRING_ENUMS: Readonly<Record<string, readonly string[]>> = {
   trailingComma: ['none', 'es5', 'all'],
   arrowParens: ['always', 'avoid'],
-  objectWrap: ['preserve', 'collapse']
+  objectWrap: ['preserve', 'collapse'],
+  experimentalOperatorPosition: ['start', 'end']
 };
 
 // Explicit denylist of Prettier options that LOOK stylistic but mutate the babel

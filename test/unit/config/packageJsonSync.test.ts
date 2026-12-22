@@ -97,6 +97,8 @@ const EXPECTED_SECTIONS: readonly { title: string; keys: readonly string[] }[] =
       'tidy.space_in_paren',
       'tidy.space_in_empty_paren',
       'tidy.break_chained_methods',
+      // OPTIONS-8
+      'tidy.unindent_chained_methods',
       'tidy.keep_array_indentation',
       'tidy.comma_first',
       'tidy.operator_position',
@@ -110,7 +112,9 @@ const EXPECTED_SECTIONS: readonly { title: string; keys: readonly string[] }[] =
     keys: [
       'tidy.selector_separator_newline',
       'tidy.newline_between_rules',
-      'tidy.space_around_combinator'
+      'tidy.space_around_combinator',
+      // OPTIONS-8
+      'tidy.css.brace_style'
     ]
   },
   {
@@ -118,11 +122,17 @@ const EXPECTED_SECTIONS: readonly { title: string; keys: readonly string[] }[] =
     keys: [
       'tidy.wrap_attributes',
       'tidy.wrap_attributes_indent_size',
+      // OPTIONS-8
+      'tidy.wrap_attributes_min_attrs',
       'tidy.indent_inner_html',
+      'tidy.indent_head_inner_html',
+      'tidy.indent_body_inner_html',
       'tidy.indent_scripts',
       // OPTIONS-6: the two additive tag lists
       'tidy.content_unformatted',
-      'tidy.void_elements'
+      'tidy.void_elements',
+      // OPTIONS-8: replaces the built-in list, so it is the one non-additive list
+      'tidy.extra_liners'
     ]
   },
   {
@@ -138,7 +148,10 @@ const EXPECTED_SECTIONS: readonly { title: string; keys: readonly string[] }[] =
       'tidy.prettier.arrowParens',
       // OPTIONS-6
       'tidy.prettier.singleAttributePerLine',
-      'tidy.prettier.objectWrap'
+      'tidy.prettier.objectWrap',
+      // OPTIONS-8
+      'tidy.prettier.experimentalTernaries',
+      'tidy.prettier.experimentalOperatorPosition'
     ]
   },
   {
@@ -269,12 +282,15 @@ describe('config/packageJsonSync : catalogue ⇄ package.json', () => {
     const lists = OPTION_CATALOG.filter((entry) => entry.type === 'string-list');
     assert.deepEqual(
       lists.map((entry) => entry.settingKey).sort(),
-      ['tidy.content_unformatted', 'tidy.void_elements']
+      ['tidy.content_unformatted', 'tidy.extra_liners', 'tidy.void_elements']
     );
     for (const entry of lists) {
       const prop = props[entry.settingKey];
       assert.equal(prop.type, 'array', entry.settingKey);
-      assert.deepEqual(prop.default, [], `${entry.settingKey} defaults to an empty list`);
+      // extra_liners replaces js-beautify's list, so its default is that list, not empty.
+      const expectedDefault: unknown[] =
+        entry.settingKey === 'tidy.extra_liners' ? ['head', 'body', '/html'] : [];
+      assert.deepEqual(prop.default, expectedDefault, `${entry.settingKey} default`);
       assert.equal(prop.items?.type, 'string', entry.settingKey);
       assert.equal(prop.uniqueItems, true, entry.settingKey);
       assert.equal(prop.maxItems, MAX_TAG_LIST_ENTRIES, `${entry.settingKey} cap mirrors the validator`);

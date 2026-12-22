@@ -24,12 +24,16 @@
 // applies). PURE: no I/O, no 'vscode'.
 import { HTML_PREFORMATTED_TAG_SET } from '../safety/htmlPreformatted';
 
-/** The two catalogue engine keys that carry a tag list. */
-export type TagListKind = 'content_unformatted' | 'void_elements';
+/** The catalogue engine keys that carry a tag list. */
+export type TagListKind = 'content_unformatted' | 'void_elements' | 'extra_liners';
 
 /** Whether an engine key names one of the tag-list options. */
 export function isTagListKind(engineKey: string): engineKey is TagListKind {
-  return engineKey === 'content_unformatted' || engineKey === 'void_elements';
+  return (
+    engineKey === 'content_unformatted' ||
+    engineKey === 'void_elements' ||
+    engineKey === 'extra_liners'
+  );
 }
 
 /** Longest tag name accepted (HTML has none; 64 covers any real custom element). */
@@ -108,7 +112,9 @@ export function sanitizeTagList(kind: TagListKind, raw: unknown): TagListResult 
       continue;
     }
     const name = entry.trim().toLowerCase();
-    if (name.length > MAX_TAG_NAME_LENGTH || !TAG_NAME.test(name)) {
+    // extra_liners names closing tags as "/html": the slash is allowed there, only.
+    const bare = kind === 'extra_liners' && name.startsWith('/') ? name.slice(1) : name;
+    if (name.length > MAX_TAG_NAME_LENGTH || !TAG_NAME.test(bare)) {
       problems.push(
         `${label}: entry ${echo(entry)} is not a valid tag name (a letter, then letters, digits, hyphens or underscores); ignored.`
       );
