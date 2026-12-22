@@ -32,7 +32,9 @@ const KEPT: ReadonlyArray<[string, string, string]> = [
   ['island in a script', '<script>', '\nvar a = {{ x }};\nif(a){b()}\n'],
   ['island statement in a script', '<script>', '\n{% if a %}\nvar b=1;\n{% endif %}\n'],
   ['island in a style', '<style>', '\n.a { color: {{ c }}; }\n'],
-  ['island in a JSON script', '<script type="application/json">', '{"a": {{ x }}}']
+  ['island in a JSON script', '<script type="application/json">', '{"a": {{ x }}}'],
+  ['old script hidden in a comment', '<script>', '\n<!--\nfunction f(){return 1}\n//-->\n'],
+  ['old style hidden in a comment', '<style>', '\n<!--\n.a{color:red}\n-->\n']
 ];
 
 const LEFT: readonly string[] = [
