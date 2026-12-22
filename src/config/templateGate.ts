@@ -278,6 +278,7 @@ export function templateRefusal(document: string, path: string): string | undefi
     return REFUSED + 'a template tag, comment or block is never closed';
   }
   const holes = punch(text, scan.spans);
+  // eslint-disable-next-line no-control-regex -- HOLE is a control character
   const first = holes.replace(/^(?:[\u0001\s]|<!--[\s\S]*?-->)+/, '');
   if (!/^<[a-zA-Z!]/.test(first)) {
     return REFUSED + 'it does not start with HTML markup';
