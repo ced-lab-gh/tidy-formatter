@@ -940,11 +940,12 @@ interface CssShape {
  */
 function normalizeLessVariableAtRule(
   rawName: string,
-  rawParams: string | undefined
-): { name: string; params: string | undefined } {
-  // Only the compact form leaves a ":" embedded in the at-rule NAME with no
-  // separate params. A real at-rule (@media, @supports, ...) keeps its ":" in
-  // the params, never the name.
+  rawParams: string | undefined,
+  afterName: string,
+  hasBlock: boolean
+): { name: string; params: string | undefined; split: boolean } {
+  // Only the compact form leaves a ":" embedded in the at-rule NAME. A real
+  // at-rule (@media, @supports, ...) keeps its ":" in the params.
   //
   // "params are empty" is decided with CSS's whitespace set, not
   // `String.prototype.trim`'s: params consisting solely of, say, U+00A0 are NOT
@@ -953,13 +954,33 @@ function normalizeLessVariableAtRule(
   // canonicalisation, i.e. keep more shapes distinct, which is the safe
   // direction for a verifier.
   const colon = rawName.indexOf(':');
-  if (colon === -1 || (rawParams !== undefined && trimCssWhitespace(rawParams) !== '')) {
-    return { name: rawName, params: rawParams };
+  const rest = rawParams !== undefined && trimCssWhitespace(rawParams) !== '' ? rawParams : '';
+  if (colon === -1 || (rest !== '' && (colon === 0 || hasBlock))) {
+    return { name: rawName, params: rawParams, split: false };
   }
+  // `@l:1px solid red` is cut at its first space or paren: name "l:1px", params
+  // "solid red". The pieces are joined back with the white space between them, so
+  // the value compared is the source's own text after the colon.
   return {
     name: rawName.slice(0, colon),
-    params: rawName.slice(colon + 1)
+    params: rawName.slice(colon + 1) + (rest === '' ? '' : afterName + rest),
+    split: true
   };
+}
+
+// Sass at-rules whose parentheses take `$name: value` arguments, where the space
+// after the colon is free. Only right after `(` or `,`, outside strings.
+const SCSS_ARGUMENT_AT_RULES: ReadonlySet<string> = new Set([
+  'include',
+  'mixin',
+  'function',
+  'use',
+  'forward'
+]);
+const SCSS_NAMED_ARGUMENT = /([(,][ \t\n\r\f]*\$[\w-]+)[ \t\n\r\f]*:[ \t\n\r\f]*/g;
+
+function normalizeScssArguments(params: string): string {
+  return normalizeOutsideStrings(params, (span) => span.replace(SCSS_NAMED_ARGUMENT, '$1:'));
 }
 
 /**
@@ -978,6 +999,7 @@ function cssShape(node: PostcssNode, lang: LangId): CssShape {
     params?: string;
     text?: string;
     nodes?: PostcssNode[];
+    variable?: boolean;
   };
 
   const shape: CssShape = { type: anyNode.type };
@@ -998,11 +1020,22 @@ function cssShape(node: PostcssNode, lang: LangId): CssShape {
     // compact and spaced LESS forms converge.
     const normalized =
       lang === 'less'
-        ? normalizeLessVariableAtRule(anyNode.name, anyNode.params)
-        : { name: anyNode.name, params: anyNode.params };
-    shape.name = normalizeCssText(normalized.name);
+        ? normalizeLessVariableAtRule(
+            anyNode.name,
+            anyNode.params,
+            (anyNode.raws as { afterName?: string }).afterName ?? '',
+            anyNode.nodes !== undefined
+          )
+        : { name: anyNode.name, params: anyNode.params, split: false };
+    // A LESS variable keeps a mark, so `@c: red` never compares equal to `@c red`.
+    const mark = lang === 'less' && (normalized.split || anyNode.variable) ? ':' : '';
+    shape.name = normalizeCssText(normalized.name) + mark;
     if (normalized.params !== undefined) {
-      shape.params = normalizeCssText(normalized.params);
+      const params = normalizeCssText(normalized.params);
+      shape.params =
+        lang === 'scss' && SCSS_ARGUMENT_AT_RULES.has(anyNode.name)
+          ? normalizeScssArguments(params)
+          : params;
     }
   } else {
     if (anyNode.value !== undefined) {

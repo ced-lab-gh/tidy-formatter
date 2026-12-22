@@ -13,15 +13,9 @@
 // Files here are READ-ONLY unit fixtures: no test ever writes into this
 // directory (throwaway integration workspaces are the writable ones).
 //
-// STATUS BASELINE. The expectations below were measured against the guard as it
-// ships today (v0.2.2 + the v0.3.0 first wave). Three SCSS entries
-// (CSSFB-INCLUDE-KWARGS, CSSFB-MIXIN-DEFAULT, CSSFB-FUNCTION-DEFAULT) are
-// currently 'guard-rejected' by BOTH engines: the guard compares the ':' spacing
-// inside an at-rule params span verbatim, and every engine spaces a
-// '$var:value' binding. Unlocking them needs a bounded guard change (an at-rule
-// params normalisation for '$var:' only) that is deliberately NOT part of this
-// lot. They are locked as 'guard-rejected' so the day that change lands, this
-// suite fails loudly and the manifest must be updated on purpose.
+// STATUS BASELINE. Measured against the guard as it ships. The colon cluster
+// (SCSS named arguments, LESS ~"..." escape) was rejected by both engines until
+// the guard learned that the space after those colons is free.
 import type { LangId } from '../../../src/types';
 
 export type CorpusExpectation =
@@ -111,24 +105,24 @@ export const cssCorpus: readonly CssCorpusEntry[] = [
     file: 'scss-include-kwargs.scss',
     lang: 'scss',
     ref: 'colon cluster (#21/#47/#77): @include keyword arguments',
-    desc: '@include m($size:10px,$c:red) is a residual no-op: both engines space the binding colon and the guard compares at-rule params verbatim',
-    expected: 'guard-rejected'
+    desc: '@include m($size:10px,$c:red): the space added after a named argument colon is accepted',
+    expected: 'applied-jsbeautify'
   },
   {
     id: 'CSSFB-MIXIN-DEFAULT',
     file: 'scss-mixin-default.scss',
     lang: 'scss',
     ref: 'colon cluster (#21/#47/#77): @mixin default value',
-    desc: '@mixin m($size:10px) is a residual no-op for the same at-rule params reason',
-    expected: 'guard-rejected'
+    desc: '@mixin m($size:10px): same named argument rule',
+    expected: 'applied-jsbeautify'
   },
   {
     id: 'CSSFB-FUNCTION-DEFAULT',
     file: 'scss-function-default.scss',
     lang: 'scss',
     ref: 'colon cluster (#21/#47/#77): @function default value',
-    desc: '@function f($x:1) is a residual no-op for the same at-rule params reason',
-    expected: 'guard-rejected'
+    desc: '@function f($x:1): same named argument rule',
+    expected: 'applied-jsbeautify'
   },
   {
     id: 'CSSFB-LESS-MIXIN-DEFAULT',
@@ -143,8 +137,8 @@ export const cssCorpus: readonly CssCorpusEntry[] = [
     file: 'less-escape.less',
     lang: 'less',
     ref: 'LESS ~"..." escape: documented residual no-op',
-    desc: 'both candidates are rejected today; locked as a deliberate safe no-op so any future guard widening shows up here first',
-    expected: 'guard-rejected'
+    desc: '@min:~"..." is the same variable once spaced',
+    expected: 'applied-jsbeautify'
   },
   {
     id: 'CSSFB-MEDIA-COMPACT',
