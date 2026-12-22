@@ -74,6 +74,7 @@ const EXPECTED_SECTIONS: readonly { title: string; keys: readonly string[] }[] =
       'tidy.typescriptreact.enable',
       'tidy.javascriptreact.enable',
       'tidy.vue.enable',
+      'tidy.vue.formatScript',
       'tidy.maxFileSizeKB',
       'tidy.json.maxFileSizeKB'
     ]

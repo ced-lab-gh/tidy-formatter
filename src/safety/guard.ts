@@ -56,6 +56,7 @@ import {
 } from './htmlWhitespace';
 import {
   isSupportedTemplateBlock,
+  scriptLangFor,
   skeletonSegments,
   splitVueSfc,
   styleGuardLangFor,
@@ -1533,9 +1534,10 @@ function vueBlockAttrsKey(block: VueBlock): string {
  *     attributes as written, interpolations verbatim, never the HTML rules),
  *   - each <style> in a supported dialect is compared with the PostCSS tree
  *     guard for that dialect (css/scss/less),
- *   - every <script> block, custom block, and unsupported-language block must
- *     be byte-identical: that is the v1 "script restored verbatim" promise,
- *     PROVEN here rather than assumed from the engine's construction.
+ *   - each <script> with a known language and no `src` is compared as the
+ *     JS / TS / JSX file it holds (astEqualJs),
+ *   - every other script, custom block, and unsupported-language block must be
+ *     byte-identical, PROVEN here rather than assumed from the engine.
  *
  * Any split failure on either side is a rejection: we never accept what we
  * cannot re-parse and re-verify. A chunk LOAD failure is not a split failure:
@@ -1607,11 +1609,24 @@ export function vueSfcEqual(input: string, output: string): GuardVerdict {
       }
     }
 
-    // <script> blocks (v1 keeps them verbatim), custom blocks, and any block in
-    // a language we cannot analyse: only a byte-identical body is provably safe.
-    if (innerBefore !== innerAfter) {
-      return rejected(`a <${before.tagName}> block was modified (kept verbatim in v1)`);
+    // v1.1. A script body may differ only when Vue reads it as JS the guard can
+    // parse. Proof: same AST, comments and JSX boundaries as for the .js / .ts
+    // file holding that body, and no `</script` that could end the block early.
+    const scriptLang = scriptLangFor(before);
+    if (scriptLang !== undefined) {
+      if (/<\/script/i.test(innerAfter)) {
+        return rejected('a <script> body would contain </script after formatting');
+      }
+      const verdict = astEqualJs(innerBefore, innerAfter, scriptLang);
+      if (!verdict.equivalent) {
+        return verdict;
+      }
+      continue;
     }
+
+    // `src` scripts, custom blocks, and any block in a language we cannot
+    // analyse: only a byte-identical body is provably safe.
+    return rejected(`a <${before.tagName}> block was modified (kept verbatim)`);
   }
 
   return EQUIVALENT;

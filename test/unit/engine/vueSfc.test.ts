@@ -17,10 +17,12 @@ import { guard } from '../../../src/safety/guard';
 import type { ResolvedOptions } from '../../../src/types';
 import { vueFixtures, VUE_BASIC } from '../../fixtures/vueFixtures';
 
+// The v1 contract, now tidy.vue.formatScript false. Formatted scripts are
+// covered by vueScript.test.ts.
 const OPTS: ResolvedOptions = {
   tabSize: 2,
   insertSpaces: true,
-  engineOptions: {},
+  engineOptions: { vueFormatScript: false },
   sources: {}
 };
 
@@ -201,9 +203,9 @@ describe('engine/vueSfc : ignore markers (v1)', () => {
     assert.equal(scanMarkers(doc, 'vue').ignoreFile, true);
   });
 
-  it('a region marker gets the Vue notice, never the Prettier sentence', () => {
+  it('a region crossing a block gets the Vue notice, never the Prettier sentence', () => {
     const doc =
-      '<template>\n<!-- tidy-ignore-start -->\n<p   >x</p>\n<!-- tidy-ignore-end -->\n</template>\n';
+      '<!-- tidy-ignore-start -->\n<template>\n<!-- tidy-ignore-end -->\n<p   >x</p>\n</template>\n';
     const plan = buildMaskPlan('vue', doc, 'document');
     assert.equal(plan.unhonouredIgnore, UNHONOURED_IGNORE_VUE_REGIONS);
     assert.ok(!UNHONOURED_IGNORE_VUE_REGIONS.includes('Prettier'));

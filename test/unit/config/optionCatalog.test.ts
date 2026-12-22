@@ -254,10 +254,11 @@ describe('config/optionCatalog : language applicability', () => {
 
 describe('config/optionCatalog : anti-drift: no dead catalogue option', () => {
   it('every js-beautify/core engineKey is consumed by the engine adapter', () => {
-    const adapterSrc = readFileSync(
-      join(__dirname, '..', '..', '..', 'src', 'engine', 'jsbeautify.ts'),
-      'utf8'
-    );
+    // vueSfc.ts reads the Vue-only switch.
+    const adapterSrc = ['jsbeautify.ts', 'vueSfc.ts']
+      .map((file) => readFileSync(join(__dirname, '..', '..', '..', 'src', 'engine', file), 'utf8'))
+      .join('\n')
+      .replace('engineOptions.vueFormatScript', "engineOptions['vueFormatScript']");
     for (const entry of OPTION_CATALOG) {
       if (entry.engine === 'prettier') {
         continue;

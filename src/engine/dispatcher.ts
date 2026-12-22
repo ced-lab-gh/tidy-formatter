@@ -21,7 +21,7 @@ import { VueSfcEngine } from './vueSfc';
 // each engine's format() call (see SPEC §5 "moteurs lazy-loadés").
 const jsBeautifyEngine = new JsBeautifyEngine();
 const prettierEngine = new PrettierEngine();
-const vueSfcEngine = new VueSfcEngine();
+const vueSfcEngine = new VueSfcEngine(dispatchFormat);
 
 // SPEC §4 matrix: these languages always go through the real-parser engine
 // because js-beautify provably corrupts JSX/TSX and generics.

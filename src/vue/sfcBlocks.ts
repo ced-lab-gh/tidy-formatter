@@ -21,6 +21,8 @@
 // unit-testable under mocha + tsx and usable from src/safety/guard.ts without
 // an import cycle.
 import { requireGuardHtmlChunk } from '../chunks/loader';
+import { scanMarkers } from '../ignore/markers';
+import type { LangId } from '../types';
 
 /** The role of a top-level SFC block. Anything unknown is a custom block. */
 export type VueBlockKind = 'template' | 'script' | 'style' | 'custom';
@@ -307,4 +309,78 @@ export function styleGuardLangFor(
     default:
       return undefined;
   }
+}
+
+/**
+ * The JS-family language of a <script> block Tidy may format and verify, or
+ * undefined: the block then stays byte for byte (`src`, unknown language, or a
+ * `lang` not spelled the way Vue reads it).
+ */
+export function scriptLangFor(block: VueBlock): LangId | undefined {
+  if (block.kind !== 'script' || block.attrs.some((attr) => attr.name === 'src')) {
+    return undefined;
+  }
+  const lang = block.attrs.find((attr) => attr.name === 'lang');
+  if (lang !== undefined && lang.rawName !== 'lang') {
+    return undefined;
+  }
+  switch (lang?.value) {
+    case undefined:
+    case 'js':
+      return 'javascript';
+    case 'ts':
+      return 'typescript';
+    case 'jsx':
+      return 'javascriptreact';
+    case 'tsx':
+      return 'typescriptreact';
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * Whether a tidy-ignore span of this SFC is one the per-block masks cannot
+ * honour: it covers part of a block that the block's own markers do not protect,
+ * or its start and end markers sit in two different blocks.
+ */
+export function hasStraddlingRegion(source: string): boolean {
+  const split = splitVueSfc(source);
+  if (split === undefined) {
+    return false; // Nothing of an unsplittable file is formatted.
+  }
+  const ranges = scanMarkers(source, 'vue').protectedRanges;
+  let open = false;
+  return split.blocks.some((block) => {
+    const inner = source.slice(block.innerStart, block.innerEnd);
+    const starts = inner.includes('tidy-ignore-start');
+    const ends = inner.includes('tidy-ignore-end');
+    if (open && ends && !starts) {
+      return true;
+    }
+    open = starts && !ends;
+    // The same text and language the Vue engine masks for this block.
+    const own =
+      block.kind === 'template'
+        ? { from: block.outerStart, to: block.outerEnd, lang: 'html' as const }
+        : {
+            from: block.innerStart,
+            to: block.innerEnd,
+            lang: scriptLangFor(block) ?? styleGuardLangFor(block)
+          };
+    if (own.lang === undefined) {
+      return false; // Kept byte for byte anyway.
+    }
+    const covered = scanMarkers(source.slice(own.from, own.to), own.lang).protectedRanges;
+    return ranges.some((range) => {
+      const from = Math.max(range.start, block.innerStart);
+      const to = Math.min(range.end, block.innerEnd);
+      const wrapsBlock = range.start <= block.outerStart && range.end >= block.outerEnd;
+      return (
+        from < to &&
+        !wrapsBlock &&
+        !covered.some((c) => c.start + own.from <= from && c.end + own.from >= to)
+      );
+    });
+  });
 }
