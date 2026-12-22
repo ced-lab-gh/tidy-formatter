@@ -165,6 +165,24 @@ describe('pipeline/formatDocument : computeFormat on a selection', () => {
         'function f() {\n    a(); if (b) {\n        c()\n    }\n}\n'
       ));
 
+    it('JavaScript: from the opening of a multi-line comment, its lines do not drift', () =>
+      expectSelection(
+        'javascript',
+        'function f() {\n    /*\n       old( 2 );\n    */\n    foo( 1 );\n}\n',
+        '/*',
+        'foo( 1 );',
+        'function f() {\n    /*\n       old( 2 );\n    */\n    foo(1);\n}\n'
+      ));
+
+    it('JavaScript: a comment after code on the line, selected from its blank', () =>
+      expectSelection(
+        'javascript',
+        'function f() {\n    a();  /*\n       b\n    */\n    foo( 1 );\n}\n',
+        '  /*',
+        'foo( 1 );',
+        'function f() {\n    a();  /*\n       b\n    */\n    foo(1);\n}\n'
+      ));
+
     it('JSON', () =>
       expectSelection(
         'json',

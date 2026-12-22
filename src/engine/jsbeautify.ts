@@ -616,7 +616,13 @@ export class JsBeautifyEngine implements Engine {
       return req.code;
     }
 
-    const beautifiedSelection = beautify(selected);
+    // Started mid-line, a multi-line comment has lost the indentation its other
+    // lines are read against: give it back, or they move right at every format.
+    const source =
+      family === 'js' && req.startsMidLine
+        ? (req.baseIndent ?? '') + selected.replace(/^[ \t]+/, '')
+        : selected;
+    const beautifiedSelection = beautify(source);
 
     // Apply only whitespace-level post-processing (trim + EOL) to the selection;
     // suppress the final-newline policy by clearing it for this sub-format. The

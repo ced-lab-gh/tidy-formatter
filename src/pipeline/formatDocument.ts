@@ -559,7 +559,8 @@ async function computeSpan(
       ? undefined
       : {
           documentText: fullText,
-          baseIndent: baseIndentOf(fullText, startOffset, endOffset)
+          baseIndent: baseIndentOf(fullText, startOffset, endOffset),
+          startsMidLine: !/(^|[\r\n])$/.test(fullText.slice(Math.max(0, startOffset - 1), startOffset))
         }
   );
 

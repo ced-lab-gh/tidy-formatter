@@ -55,6 +55,8 @@ export interface FormatRequest {
   routingSource?: string;
   /** Selection only: the indentation of the block the selection sits in. */
   baseIndent?: string;
+  /** Selection only: it starts after the beginning of its first line. */
+  startsMidLine?: boolean;
 }
 
 export interface Engine {

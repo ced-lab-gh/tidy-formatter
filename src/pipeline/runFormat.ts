@@ -28,6 +28,7 @@ export const PRETTIER_ENGINE_ID = 'prettier';
 export interface SelectionFrame {
   readonly documentText: string;
   readonly baseIndent: string;
+  readonly startsMidLine: boolean;
 }
 
 /**
@@ -246,7 +247,8 @@ export async function runFormat(
     options,
     range,
     routingSource: frame?.documentText,
-    baseIndent: frame?.baseIndent
+    baseIndent: frame?.baseIndent,
+    startsMidLine: frame?.startsMidLine
   };
 
   let rawOutput: string;
