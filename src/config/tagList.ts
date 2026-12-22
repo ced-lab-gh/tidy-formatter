@@ -1,7 +1,7 @@
-// Validation of the two user-supplied HTML tag lists: tidy.content_unformatted and
-// tidy.void_elements.
+// Validation of the user-supplied HTML tag lists: tidy.content_unformatted,
+// tidy.inline_elements and tidy.void_elements.
 //
-// BOTH ARE ADDITIVE ONLY. The value a user writes is folded INTO the printer's
+// ALL ARE ADDITIVE ONLY. The value a user writes is folded INTO the printer's
 // built-in list (see src/engine/jsbeautify.ts), never substituted for it, and this
 // module is where the value is made safe to fold:
 //
@@ -24,12 +24,12 @@
 // applies). PURE: no I/O, no 'vscode'.
 import { HTML_PREFORMATTED_TAG_SET } from '../safety/htmlPreformatted';
 
-/** The two catalogue engine keys that carry a tag list. */
-export type TagListKind = 'content_unformatted' | 'void_elements';
+/** The catalogue engine keys that carry a tag list. */
+export type TagListKind = 'content_unformatted' | 'inline_elements' | 'void_elements';
 
 /** Whether an engine key names one of the tag-list options. */
 export function isTagListKind(engineKey: string): engineKey is TagListKind {
-  return engineKey === 'content_unformatted' || engineKey === 'void_elements';
+  return ['content_unformatted', 'inline_elements', 'void_elements'].includes(engineKey);
 }
 
 /** Longest tag name accepted (HTML has none; 64 covers any real custom element). */

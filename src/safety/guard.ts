@@ -54,6 +54,7 @@ import {
   significanceOf,
   type WhitespaceContext
 } from './htmlWhitespace';
+import { renderedJoins, type JoinNode } from './inlineJoins';
 import {
   isSupportedTemplateBlock,
   skeletonSegments,
@@ -1438,9 +1439,10 @@ function treeDeclaresPreservingCss(node: Parse5Node): boolean {
   return false;
 }
 
-/** What one side of the comparison contributes: its shape and its CSS risk. */
+/** What one side of the comparison contributes: shape, drawn joins, CSS risk. */
 interface HtmlAnalysis {
   shape: HtmlShape;
+  joins: string;
   preservingCss: boolean;
 }
 
@@ -1458,6 +1460,7 @@ export function htmlTreeEqual(input: string, output: string): GuardVerdict {
     const root = (looksLikeDocument ? parseHtml(html) : parseHtmlFragment(html)) as unknown as Parse5Node;
     return {
       shape: htmlShape(root, undefined, undefined),
+      joins: renderedJoins(root as unknown as JoinNode),
       // The pre-filter is a proof of absence, not a heuristic: <style> is a
       // RAW TEXT element, so its body is a byte-for-byte substring of the
       // document (parse5 decodes no character reference inside it), and a
@@ -1501,6 +1504,11 @@ export function htmlTreeEqual(input: string, output: string): GuardVerdict {
   // one the input already had.
   if (inputShape.preservingCss || outputShape.preservingCss) {
     return rejected(EMBEDDED_CSS_WHITESPACE_REASON);
+  }
+  // Blank text nodes are dropped from the shape, but between two inline things
+  // they are drawn. An extra condition: it never turns a refusal into a pass.
+  if (inputShape.joins !== outputShape.joins) {
+    return rejected('white space between inline elements changed after formatting');
   }
   return EQUIVALENT;
 }
