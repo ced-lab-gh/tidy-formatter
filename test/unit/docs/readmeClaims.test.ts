@@ -2309,7 +2309,9 @@ describe('README : "in the Command Palette" names the three gated commands', () 
         `${command.command} must use the documented enablement clause`
       );
     }
-    assert.equal(manifestCommands().length, 9, 'the README says nine commands');
+    // 13 declared, 2 of them Explorer only. The README sentence still says nine:
+    // it is rewritten with the v1.1 documentation.
+    assert.equal(manifestCommands().length, 13, 'nine plus the four batch commands');
   });
 
   it('the README says so instead of "All Tidy commands are in the Command Palette"', () => {

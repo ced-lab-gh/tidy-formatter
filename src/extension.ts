@@ -62,6 +62,16 @@ import {
   WHO_FORMATS_COMMAND_ID,
   whoFormats
 } from './commands/whoFormats';
+import {
+  CHECK_FILES_COMMAND_ID,
+  CHECK_RESOURCES_COMMAND_ID,
+  FORMAT_FILES_COMMAND_ID,
+  FORMAT_RESOURCES_COMMAND_ID,
+  checkFiles,
+  checkSelectedResources,
+  formatFiles,
+  formatSelectedResources
+} from './commands/formatMany';
 import { createTidyStatusBar } from './diagnostics/statusBarHost';
 import { getTidyOutputChannel } from './diagnostics/outputChannel';
 import { sanitizeDetail } from './diagnostics/lastFormat';
@@ -194,6 +204,15 @@ export function activate(context: vscode.ExtensionContext): void {
   // Extensions view. Registering it does nothing on its own.
   context.subscriptions.push(
     vscode.commands.registerCommand(WHO_FORMATS_COMMAND_ID, whoFormats)
+  );
+
+  // Several files at once: a dry run, a modal recap, then one WorkspaceEdit.
+  // Nothing runs until a command is invoked, and nothing is saved on its own.
+  context.subscriptions.push(
+    vscode.commands.registerCommand(FORMAT_FILES_COMMAND_ID, formatFiles),
+    vscode.commands.registerCommand(CHECK_FILES_COMMAND_ID, checkFiles),
+    vscode.commands.registerCommand(FORMAT_RESOURCES_COMMAND_ID, formatSelectedResources),
+    vscode.commands.registerCommand(CHECK_RESOURCES_COMMAND_ID, checkSelectedResources)
   );
 
   // Status bar (ADD-05, v0.3.0): a single, purely OBSERVATIONAL StatusBarItem.
