@@ -37,3 +37,6 @@ ignore-suite/
 # Throwaway fixtures written by the who-formats integration tests at runtime.
 who-formats/
 biome.json
+
+# Throwaway folders written by the multi-file integration tests.
+batch-tmp-*/

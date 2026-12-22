@@ -3,6 +3,7 @@
 import type { ComputedFormat } from '../pipeline/formatDocument';
 import { evaluateApplyGate } from '../commands/previewFormat';
 import { sanitizeDetail, type FormatStatus } from '../diagnostics/lastFormat';
+import { isFailClosedDetail } from '../ignore/soukformatignore';
 
 export interface BatchDocument {
   readonly version: number;
@@ -39,6 +40,11 @@ const PARSER_DETAIL =
  */
 function reportReason(status: FormatStatus, detail: string | undefined): string {
   if (status === 'config-error') return 'the options could not be read';
+  // The detail of a plain exclusion is the absolute path of the ignore file.
+  if (status === 'ignored-file' && !isFailClosedDetail(detail)) {
+    return 'excluded by .soukformatignore';
+  }
+  if (status === 'ignored-marker') return 'excluded by a comment in the file';
   if (detail === undefined) return status.replace(/-/g, ' ');
   const family = PARSER_DETAIL.exec(detail)?.[0];
   if (family === undefined) return sanitizeDetail(detail);

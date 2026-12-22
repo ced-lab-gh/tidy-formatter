@@ -140,3 +140,27 @@ describe('batch/analyze : undecodable files', () => {
     assert.equal(computedCalls, 0);
   });
 });
+
+describe('batch/analyze : why a file was skipped', () => {
+  const reasonFor = async (status: FormatStatus, detail?: string) => {
+    const entries = await analyzeFiles(
+      [file('a')],
+      { open: async () => doc('a'), compute: async () => computed(status, { detail }) },
+      LIVE
+    );
+    return entries?.[0].reason;
+  };
+
+  it('names the rule, never the path of the ignore file', async () => {
+    assert.equal(
+      await reasonFor('ignored-file', 'c:\\Users\\someone\\app\\.soukformatignore'),
+      'excluded by .soukformatignore'
+    );
+    assert.equal(await reasonFor('ignored-marker'), 'excluded by a comment in the file');
+  });
+
+  it('keeps the reason of a config that could not be evaluated', async () => {
+    const detail = '.soukformatrc overrides could not be evaluated';
+    assert.equal(await reasonFor('ignored-file', detail), detail);
+  });
+});
