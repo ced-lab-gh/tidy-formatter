@@ -502,7 +502,10 @@ function runBeautifier(
       // sees the lines it can join: take that run now.
       const settled =
         first !== source && /[ \t][?:]\r?\n/.test(first) ? jsBeautify(first, options) : first;
-      return joinImportAttributes(settled);
+      // Already written that way (a template literal can hold it): not ours to join.
+      return source.search(BROKEN_IMPORT_ATTRIBUTES) === -1
+        ? joinImportAttributes(settled)
+        : settled;
     }
     case 'json':
       // Fast, comment-preserving JSON/JSONC path (jsonc-parser). Idempotent in a

@@ -28,6 +28,13 @@ describe('engine : import attributes stay on the line of their module', () => {
     });
   }
 
+  it('does not join inside a template that already holds the two lines', async () => {
+    const code = 'const s = `import a from "x"\nwith { type: "json" }`;';
+    const out = await format(code);
+    assert.equal(out, code);
+    assert.deepEqual(guard.check('javascript', code, `${out}\n`), { equivalent: true });
+  });
+
   it('leaves a `with` statement alone', async () => {
     assert.match(await format('a = from\nwith(b){c()}'), /\nwith\s?\(b\) \{/);
   });
