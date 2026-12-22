@@ -73,6 +73,7 @@ import {
   CSS_FALLBACK_LANGS
 } from '../engine/dispatcher';
 import { guard } from '../safety/guard';
+import { INLINE_JOINS_REASON } from '../safety/inlineJoins';
 import { readResolvedOptions, readSizeLimit } from '../config/vscodeConfig';
 import { describeSizeLimit } from '../config/sizeLimit';
 import { scanMarkers } from '../ignore/markers';
@@ -1175,7 +1176,8 @@ async function provideEdits(
   // two never overlap: one is HTML, the other the JS family). New object, never a
   // mutation.
   const refusalReason: string | undefined =
-    cutsMarkup && outcome.applied
+    // The guard itself now sees the break a cut tag lets in: same advice.
+    cutsMarkup && (outcome.applied || outcome.reason === INLINE_JOINS_REASON)
       ? TAG_SPLIT_REASON
       : ignoreCheck === 'exposes'
         ? IGNORE_OUTSIDE_SELECTION_REASON

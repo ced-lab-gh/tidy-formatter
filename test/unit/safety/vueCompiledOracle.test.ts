@@ -179,8 +179,11 @@ describe('safety/vueCompiledOracle : the compiler stays a test-only dependency',
 describe('safety/vueCompiledOracle : the audit cases (21-verif-100-opus.md)', () => {
   const sfc = (body: string): string => `${outerTemplate(body)}\n`;
 
-  /** The HTML guard used to accept these; Vue renders them differently. */
-  const V1_V2: ReadonlyArray<readonly [string, string, string]> = [
+  /**
+   * The HTML guard used to accept these; Vue renders them differently. It still
+   * accepts the V1 pairs; a fourth `false` marks the ones its inline joins refuse.
+   */
+  const V1_V2: ReadonlyArray<readonly [string, string, string, boolean?]> = [
     [
       'V1 two components joined by a space',
       '\n<div><MyBtn>A</MyBtn> <MyBtn>B</MyBtn></div>\n',
@@ -199,29 +202,32 @@ describe('safety/vueCompiledOracle : the audit cases (21-verif-100-opus.md)', ()
     [
       'V2 text edge before a component',
       '\n<h2>Inbox<Badge :count="n" /></h2>\n',
-      '\n<h2>Inbox\n    <Badge :count="n" />\n  </h2>\n'
+      '\n<h2>Inbox\n    <Badge :count="n" />\n  </h2>\n',
+      false
     ],
     [
       'V2 text edge around a component',
       '\n<p>(<Count :n="n" />)</p>\n',
-      '\n<p>( <Count :n="n" />)</p>\n'
+      '\n<p>( <Count :n="n" />)</p>\n',
+      false
     ]
   ];
 
-  for (const [name, before, after] of V1_V2) {
-    it(`${name}: HTML guard accepted, Vue renders differently, Vue guard rejects`, () => {
+  for (const [name, before, after, htmlAccepts = true] of V1_V2) {
+    it(`${name}: Vue renders differently, Vue guard rejects`, () => {
       assert.equal(sameRender(before, after), false, 'the compiler must see a difference');
       assert.equal(
         htmlTreeEqual(before, after).equivalent,
-        true,
-        'this is the pair the HTML comparison used to accept'
+        htmlAccepts,
+        'the HTML comparison is not the one that protects a Vue template'
       );
       assert.equal(vueSfcEqual(sfc(before), sfc(after)).equivalent, false);
     });
   }
 
   it('V1 reformat by the engine is left verbatim, not rewritten', async () => {
-    const input = sfc('\n<div><MyBtn>A</MyBtn> <MyBtn>B</MyBtn></div>\n');
+    // Lower-case unknown tags: a component written with a capital is printed inline.
+    const input = sfc('\n<div><mybtn>A</mybtn> <mybtn>B</mybtn></div>\n');
     const [, options] = ORACLE_OPTION_SETS[0];
     assert.equal(await dispatchFormat({ languageId: 'vue', code: input, options }), input);
   });

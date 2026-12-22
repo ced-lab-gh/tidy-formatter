@@ -7,6 +7,9 @@
 //
 // PURE and linear in the size of the tree.
 
+/** The guard's verdict when only the joins differ. */
+export const INLINE_JOINS_REASON = 'white space between inline elements changed after formatting';
+
 /** The parse5 node fields this walk reads. */
 export interface JoinNode {
   nodeName: string;

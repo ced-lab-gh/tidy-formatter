@@ -54,7 +54,7 @@ import {
   significanceOf,
   type WhitespaceContext
 } from './htmlWhitespace';
-import { renderedJoins, type JoinNode } from './inlineJoins';
+import { INLINE_JOINS_REASON, renderedJoins, type JoinNode } from './inlineJoins';
 import {
   isSupportedTemplateBlock,
   skeletonSegments,
@@ -1573,7 +1573,7 @@ export function htmlTreeEqual(input: string, output: string): GuardVerdict {
   // Blank text nodes are dropped from the shape, but between two inline things
   // they are drawn. An extra condition: it never turns a refusal into a pass.
   if (inputShape.joins !== outputShape.joins) {
-    return rejected('white space between inline elements changed after formatting');
+    return rejected(INLINE_JOINS_REASON);
   }
   return EQUIVALENT;
 }
