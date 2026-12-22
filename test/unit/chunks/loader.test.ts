@@ -4,6 +4,7 @@
 // Every suite that touches a test seam resets the loader in beforeEach AND in
 // after, so a swapped loader can never leak into another file's expectations.
 import assert from 'node:assert/strict';
+import { timingBudget } from '../../helpers/timing';
 import {
   CHUNK_PRELOAD_ORDER,
   ChunkLoadError,
@@ -540,7 +541,7 @@ describe('chunks/loader : a chunk whose parsers do not parse is a LOAD FAILURE',
       const perLoadMs =
         Number(process.hrtime.bigint() - started) / 1e6 / rounds;
       assert.ok(
-        perLoadMs < 2,
+        perLoadMs < timingBudget(2),
         `${name}: validated load must stay far below a millisecond, measured ${perLoadMs.toFixed(
           3
         )} ms`

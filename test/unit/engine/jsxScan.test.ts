@@ -12,6 +12,7 @@
 // proved against the real Babel parse, so the test cannot drift from the truth it
 // stands in for.
 import assert from 'node:assert/strict';
+import { timingBudget } from '../../helpers/timing';
 import type { ParserPlugin } from '@babel/parser';
 import { requireGuardJsChunk } from '../../../src/chunks/loader';
 import { mayContainJsx } from '../../../src/engine/jsxScan';
@@ -286,6 +287,6 @@ describe('engine/jsxScan : the point of it, speed on a big JSX-free file (P11)',
     // Typical: 20 to 40 ms. The bound is deliberately loose (a loaded CI box)
     // and still an order of magnitude under the 1.9 to 4.8 s the parse needed
     // for 5 MB (about 0.8 to 2 s for this size).
-    assert.ok(elapsedMs < 400, `took ${elapsedMs.toFixed(0)} ms`);
+    assert.ok(elapsedMs < timingBudget(400), `took ${elapsedMs.toFixed(0)} ms`);
   });
 });

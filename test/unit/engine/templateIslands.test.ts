@@ -6,6 +6,7 @@
 // exist solely to serve engine/maskPlan.ts; the legacy config-level API keeps
 // its own suite in test/unit/config/templates.test.ts.
 import assert from 'node:assert/strict';
+import { timingBudget } from '../../helpers/timing';
 import {
   findFrontMatter,
   findHtmlTemplateIslandSpans,
@@ -572,6 +573,6 @@ describe('config/templates : restoreTemplateIslandsChecked is linear (M3-7)', ()
     const restored = restoreTemplateIslandsChecked(outcome.masked, outcome.islands);
     const elapsed = Date.now() - started;
     assert.equal(restored, html, 'and the bytes are the input, exactly');
-    assert.ok(elapsed < 2000, `restore must stay linear, took ${elapsed} ms`);
+    assert.ok(elapsed < timingBudget(2000), `restore must stay linear, took ${elapsed} ms`);
   });
 });

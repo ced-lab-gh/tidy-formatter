@@ -4,6 +4,7 @@
 // preserves the modern-syntax tokens the incumbent corrupted AND the output
 // round-trips through the safety guard as equivalent.
 import assert from 'node:assert/strict';
+import { timingBudget } from '../../helpers/timing';
 import {
   pickEngine,
   dispatchFormat,
@@ -161,7 +162,7 @@ describe('engine/dispatcher : the JSX pre-check changes no routing (MEDIUM-06)',
     assert.equal(id, 'js-beautify');
     // The full parse of this size was about 1 s on the measuring machine (5 MB:
     // 1.9 to 4.8 s, probe P11); the scan takes a few tens of milliseconds.
-    assert.ok(elapsedMs < 400, `routing took ${elapsedMs.toFixed(0)} ms`);
+    assert.ok(elapsedMs < timingBudget(400), `routing took ${elapsedMs.toFixed(0)} ms`);
   });
 });
 

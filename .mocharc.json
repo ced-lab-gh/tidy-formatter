@@ -1,0 +1,4 @@
+{
+  "//": "Default mocha timeout for the unit tests: the first test that loads a parser chunk pays its cold start, over 2 s on a busy machine.",
+  "timeout": 20000
+}

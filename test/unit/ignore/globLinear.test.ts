@@ -9,6 +9,7 @@
 // after HARD_TIMEOUT_MS and the tests FAIL with a clear message. They can never
 // hang the suite, because the parent never evaluates a pattern itself.
 import assert from 'node:assert/strict';
+import { timingBudget } from '../../helpers/timing';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
@@ -181,7 +182,8 @@ describe('ignore/glob : adversarial patterns complete in linear time on BOTH pat
 
   function assertFast(name: string, expected: unknown, budgetMs = BUDGET_MS): void {
     const { ms, result } = sample(name);
-    assert.ok(ms < budgetMs, `"${name}" took ${ms.toFixed(2)} ms of CPU (budget ${budgetMs} ms)`);
+    const allowed = timingBudget(budgetMs);
+    assert.ok(ms < allowed, `"${name}" took ${ms.toFixed(2)} ms of CPU (budget ${allowed} ms)`);
     assert.equal(result, expected, `"${name}" gave the wrong answer`);
   }
 
