@@ -11,7 +11,7 @@ node_modules/**
 # ── Tooling / config ──
 .vscode/**
 .vscode-test/**
-.vscode-test.mjs
+.vscode-test*.mjs
 esbuild.js
 tsconfig.json
 .eslintrc.json
