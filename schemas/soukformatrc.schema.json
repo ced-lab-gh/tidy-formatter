@@ -39,6 +39,9 @@
         },
         "space_around_combinator": {
           "$ref": "#/definitions/space_around_combinator"
+        },
+        "css.brace_style": {
+          "$ref": "#/definitions/css.brace_style"
         }
       }
     },
@@ -72,6 +75,9 @@
         },
         "space_around_combinator": {
           "$ref": "#/definitions/space_around_combinator"
+        },
+        "css.brace_style": {
+          "$ref": "#/definitions/css.brace_style"
         }
       }
     },
@@ -105,6 +111,9 @@
         },
         "space_around_combinator": {
           "$ref": "#/definitions/space_around_combinator"
+        },
+        "css.brace_style": {
+          "$ref": "#/definitions/css.brace_style"
         }
       }
     },
@@ -136,6 +145,18 @@
         "indent_inner_html": {
           "$ref": "#/definitions/indent_inner_html"
         },
+        "indent_head_inner_html": {
+          "$ref": "#/definitions/indent_head_inner_html"
+        },
+        "indent_body_inner_html": {
+          "$ref": "#/definitions/indent_body_inner_html"
+        },
+        "wrap_attributes_min_attrs": {
+          "$ref": "#/definitions/wrap_attributes_min_attrs"
+        },
+        "extra_liners": {
+          "$ref": "#/definitions/extra_liners"
+        },
         "indent_scripts": {
           "$ref": "#/definitions/indent_scripts"
         },
@@ -144,6 +165,9 @@
         },
         "content_unformatted": {
           "$ref": "#/definitions/content_unformatted"
+        },
+        "inline_elements": {
+          "$ref": "#/definitions/inline_elements"
         },
         "void_elements": {
           "$ref": "#/definitions/void_elements"
@@ -216,6 +240,9 @@
         },
         "break_chained_methods": {
           "$ref": "#/definitions/break_chained_methods"
+        },
+        "unindent_chained_methods": {
+          "$ref": "#/definitions/unindent_chained_methods"
         },
         "keep_array_indentation": {
           "$ref": "#/definitions/keep_array_indentation"
@@ -291,6 +318,18 @@
         },
         "objectWrap": {
           "$ref": "#/definitions/objectWrap"
+        },
+        "prettier.experimentalTernaries": {
+          "$ref": "#/definitions/prettier.experimentalTernaries"
+        },
+        "experimentalTernaries": {
+          "$ref": "#/definitions/experimentalTernaries"
+        },
+        "prettier.experimentalOperatorPosition": {
+          "$ref": "#/definitions/prettier.experimentalOperatorPosition"
+        },
+        "experimentalOperatorPosition": {
+          "$ref": "#/definitions/experimentalOperatorPosition"
         }
       }
     },
@@ -360,6 +399,18 @@
         },
         "objectWrap": {
           "$ref": "#/definitions/objectWrap"
+        },
+        "prettier.experimentalTernaries": {
+          "$ref": "#/definitions/prettier.experimentalTernaries"
+        },
+        "experimentalTernaries": {
+          "$ref": "#/definitions/experimentalTernaries"
+        },
+        "prettier.experimentalOperatorPosition": {
+          "$ref": "#/definitions/prettier.experimentalOperatorPosition"
+        },
+        "experimentalOperatorPosition": {
+          "$ref": "#/definitions/experimentalOperatorPosition"
         }
       }
     },
@@ -435,6 +486,18 @@
         },
         "objectWrap": {
           "$ref": "#/definitions/objectWrap"
+        },
+        "prettier.experimentalTernaries": {
+          "$ref": "#/definitions/prettier.experimentalTernaries"
+        },
+        "experimentalTernaries": {
+          "$ref": "#/definitions/experimentalTernaries"
+        },
+        "prettier.experimentalOperatorPosition": {
+          "$ref": "#/definitions/prettier.experimentalOperatorPosition"
+        },
+        "experimentalOperatorPosition": {
+          "$ref": "#/definitions/experimentalOperatorPosition"
         }
       }
     },
@@ -510,6 +573,18 @@
         },
         "objectWrap": {
           "$ref": "#/definitions/objectWrap"
+        },
+        "prettier.experimentalTernaries": {
+          "$ref": "#/definitions/prettier.experimentalTernaries"
+        },
+        "experimentalTernaries": {
+          "$ref": "#/definitions/experimentalTernaries"
+        },
+        "prettier.experimentalOperatorPosition": {
+          "$ref": "#/definitions/prettier.experimentalOperatorPosition"
+        },
+        "experimentalOperatorPosition": {
+          "$ref": "#/definitions/experimentalOperatorPosition"
         }
       }
     },
@@ -517,14 +592,23 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "vue.formatScript": {
+          "$ref": "#/definitions/vue.formatScript"
+        },
         "indent": {
           "$ref": "#/definitions/indent"
+        },
+        "brace_style": {
+          "$ref": "#/definitions/brace_style"
         },
         "wrap_line_length": {
           "$ref": "#/definitions/wrap_line_length"
         },
         "wrap_attributes": {
           "$ref": "#/definitions/wrap_attributes"
+        },
+        "space_after_anon_function": {
+          "$ref": "#/definitions/space_after_anon_function"
         },
         "end_of_line": {
           "$ref": "#/definitions/end_of_line"
@@ -538,6 +622,33 @@
         "indent_empty_lines": {
           "$ref": "#/definitions/indent_empty_lines"
         },
+        "space_in_paren": {
+          "$ref": "#/definitions/space_in_paren"
+        },
+        "space_in_empty_paren": {
+          "$ref": "#/definitions/space_in_empty_paren"
+        },
+        "break_chained_methods": {
+          "$ref": "#/definitions/break_chained_methods"
+        },
+        "unindent_chained_methods": {
+          "$ref": "#/definitions/unindent_chained_methods"
+        },
+        "keep_array_indentation": {
+          "$ref": "#/definitions/keep_array_indentation"
+        },
+        "comma_first": {
+          "$ref": "#/definitions/comma_first"
+        },
+        "operator_position": {
+          "$ref": "#/definitions/operator_position"
+        },
+        "space_before_conditional": {
+          "$ref": "#/definitions/space_before_conditional"
+        },
+        "jslint_happy": {
+          "$ref": "#/definitions/jslint_happy"
+        },
         "selector_separator_newline": {
           "$ref": "#/definitions/selector_separator_newline"
         },
@@ -547,8 +658,23 @@
         "space_around_combinator": {
           "$ref": "#/definitions/space_around_combinator"
         },
+        "css.brace_style": {
+          "$ref": "#/definitions/css.brace_style"
+        },
         "indent_inner_html": {
           "$ref": "#/definitions/indent_inner_html"
+        },
+        "indent_head_inner_html": {
+          "$ref": "#/definitions/indent_head_inner_html"
+        },
+        "indent_body_inner_html": {
+          "$ref": "#/definitions/indent_body_inner_html"
+        },
+        "wrap_attributes_min_attrs": {
+          "$ref": "#/definitions/wrap_attributes_min_attrs"
+        },
+        "extra_liners": {
+          "$ref": "#/definitions/extra_liners"
         },
         "indent_scripts": {
           "$ref": "#/definitions/indent_scripts"
@@ -559,8 +685,83 @@
         "content_unformatted": {
           "$ref": "#/definitions/content_unformatted"
         },
+        "inline_elements": {
+          "$ref": "#/definitions/inline_elements"
+        },
         "void_elements": {
           "$ref": "#/definitions/void_elements"
+        },
+        "prettier.printWidth": {
+          "$ref": "#/definitions/prettier.printWidth"
+        },
+        "printWidth": {
+          "$ref": "#/definitions/printWidth"
+        },
+        "prettier.semi": {
+          "$ref": "#/definitions/prettier.semi"
+        },
+        "semi": {
+          "$ref": "#/definitions/semi"
+        },
+        "prettier.singleQuote": {
+          "$ref": "#/definitions/prettier.singleQuote"
+        },
+        "singleQuote": {
+          "$ref": "#/definitions/singleQuote"
+        },
+        "prettier.jsxSingleQuote": {
+          "$ref": "#/definitions/prettier.jsxSingleQuote"
+        },
+        "jsxSingleQuote": {
+          "$ref": "#/definitions/jsxSingleQuote"
+        },
+        "prettier.trailingComma": {
+          "$ref": "#/definitions/prettier.trailingComma"
+        },
+        "trailingComma": {
+          "$ref": "#/definitions/trailingComma"
+        },
+        "prettier.bracketSpacing": {
+          "$ref": "#/definitions/prettier.bracketSpacing"
+        },
+        "bracketSpacing": {
+          "$ref": "#/definitions/bracketSpacing"
+        },
+        "prettier.bracketSameLine": {
+          "$ref": "#/definitions/prettier.bracketSameLine"
+        },
+        "bracketSameLine": {
+          "$ref": "#/definitions/bracketSameLine"
+        },
+        "prettier.arrowParens": {
+          "$ref": "#/definitions/prettier.arrowParens"
+        },
+        "arrowParens": {
+          "$ref": "#/definitions/arrowParens"
+        },
+        "prettier.singleAttributePerLine": {
+          "$ref": "#/definitions/prettier.singleAttributePerLine"
+        },
+        "singleAttributePerLine": {
+          "$ref": "#/definitions/singleAttributePerLine"
+        },
+        "prettier.objectWrap": {
+          "$ref": "#/definitions/prettier.objectWrap"
+        },
+        "objectWrap": {
+          "$ref": "#/definitions/objectWrap"
+        },
+        "prettier.experimentalTernaries": {
+          "$ref": "#/definitions/prettier.experimentalTernaries"
+        },
+        "experimentalTernaries": {
+          "$ref": "#/definitions/experimentalTernaries"
+        },
+        "prettier.experimentalOperatorPosition": {
+          "$ref": "#/definitions/prettier.experimentalOperatorPosition"
+        },
+        "experimentalOperatorPosition": {
+          "$ref": "#/definitions/experimentalOperatorPosition"
         }
       }
     },
@@ -583,6 +784,9 @@
             "type": "object",
             "additionalProperties": false,
             "properties": {
+              "vue.formatScript": {
+                "$ref": "#/definitions/vue.formatScript"
+              },
               "indent": {
                 "$ref": "#/definitions/indent"
               },
@@ -619,6 +823,9 @@
               "break_chained_methods": {
                 "$ref": "#/definitions/break_chained_methods"
               },
+              "unindent_chained_methods": {
+                "$ref": "#/definitions/unindent_chained_methods"
+              },
               "keep_array_indentation": {
                 "$ref": "#/definitions/keep_array_indentation"
               },
@@ -643,8 +850,23 @@
               "space_around_combinator": {
                 "$ref": "#/definitions/space_around_combinator"
               },
+              "css.brace_style": {
+                "$ref": "#/definitions/css.brace_style"
+              },
               "indent_inner_html": {
                 "$ref": "#/definitions/indent_inner_html"
+              },
+              "indent_head_inner_html": {
+                "$ref": "#/definitions/indent_head_inner_html"
+              },
+              "indent_body_inner_html": {
+                "$ref": "#/definitions/indent_body_inner_html"
+              },
+              "wrap_attributes_min_attrs": {
+                "$ref": "#/definitions/wrap_attributes_min_attrs"
+              },
+              "extra_liners": {
+                "$ref": "#/definitions/extra_liners"
               },
               "indent_scripts": {
                 "$ref": "#/definitions/indent_scripts"
@@ -654,6 +876,9 @@
               },
               "content_unformatted": {
                 "$ref": "#/definitions/content_unformatted"
+              },
+              "inline_elements": {
+                "$ref": "#/definitions/inline_elements"
               },
               "void_elements": {
                 "$ref": "#/definitions/void_elements"
@@ -717,6 +942,18 @@
               },
               "objectWrap": {
                 "$ref": "#/definitions/objectWrap"
+              },
+              "prettier.experimentalTernaries": {
+                "$ref": "#/definitions/prettier.experimentalTernaries"
+              },
+              "experimentalTernaries": {
+                "$ref": "#/definitions/experimentalTernaries"
+              },
+              "prettier.experimentalOperatorPosition": {
+                "$ref": "#/definitions/prettier.experimentalOperatorPosition"
+              },
+              "experimentalOperatorPosition": {
+                "$ref": "#/definitions/experimentalOperatorPosition"
               }
             }
           }
@@ -725,6 +962,11 @@
     }
   },
   "definitions": {
+    "vue.formatScript": {
+      "type": "boolean",
+      "default": true,
+      "description": "Format the <script> and <script setup> blocks of .vue files with the JavaScript and TypeScript engines. Turn it off to keep script blocks byte for byte. A script with a src attribute or an unsupported lang is always kept as it is."
+    },
     "indent": {
       "type": "integer",
       "default": 4,
@@ -805,6 +1047,11 @@
       "default": false,
       "description": "Break chained method calls across lines (js-beautify break_chained_methods)."
     },
+    "unindent_chained_methods": {
+      "type": "boolean",
+      "default": false,
+      "description": "Do not indent the lines of a broken method chain (js-beautify unindent_chained_methods). It has an effect only when tidy.break_chained_methods is on."
+    },
     "keep_array_indentation": {
       "type": "boolean",
       "default": false,
@@ -850,10 +1097,46 @@
       "default": false,
       "description": "Put spaces around selector combinators, e.g. a > b (js-beautify space_around_combinator)."
     },
+    "css.brace_style": {
+      "type": "string",
+      "enum": [
+        "collapse",
+        "expand"
+      ],
+      "default": "collapse",
+      "description": "Where the opening brace of a CSS, SCSS, LESS or Vue <style> rule goes: collapse keeps it on the selector line, expand puts it on its own line (js-beautify brace_style). It is separate from tidy.brace_style, which is for JavaScript."
+    },
     "indent_inner_html": {
       "type": "boolean",
       "default": false,
       "description": "Indent <head> and <body> sections inside <html> (js-beautify indent_inner_html)."
+    },
+    "indent_head_inner_html": {
+      "type": "boolean",
+      "default": true,
+      "description": "Indent the content of <head> when tidy.indent_inner_html is on (js-beautify indent_head_inner_html). With indent_inner_html off it has no effect."
+    },
+    "indent_body_inner_html": {
+      "type": "boolean",
+      "default": true,
+      "description": "Indent the content of <body> when tidy.indent_inner_html is on (js-beautify indent_body_inner_html). With indent_inner_html off it has no effect."
+    },
+    "wrap_attributes_min_attrs": {
+      "type": "integer",
+      "default": 2,
+      "description": "Minimum number of attributes before a tag is wrapped (js-beautify wrap_attributes_min_attrs). It applies only to the force wrap modes of tidy.wrap_attributes (force, force-aligned, force-expand-multiline); a value below 1 is not used."
+    },
+    "extra_liners": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [
+        "head",
+        "body",
+        "/html"
+      ],
+      "description": "Tags that get a blank line before them (js-beautify extra_liners). This list REPLACES the default head, body, /html; an empty list means no forced blank lines. Tag names only, with a leading slash allowed for a closing tag such as \"/html\". Invalid entries are ignored and listed in Show Effective Configuration."
     },
     "indent_scripts": {
       "type": "string",
@@ -877,6 +1160,14 @@
       },
       "default": [],
       "description": "Extra HTML tag names whose content is left exactly as written, for example [\"code\", \"my-snippet\"] (js-beautify content_unformatted). They are added to the tags that are always preserved (pre, textarea, xmp, listing, plaintext), which stay whatever you write. Tag names only: letters, digits, hyphens and underscores. Invalid entries are ignored and listed in Show Effective Configuration."
+    },
+    "inline_elements": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Extra HTML tag names printed inline, like span: no line break is added before them, for example [\"my_badge\"] (js-beautify inline). They are added to the built-in inline elements, which always stay. Tag names only: letters, digits, hyphens and underscores. Invalid entries are ignored and listed in Show Effective Configuration."
     },
     "void_elements": {
       "type": "array",
@@ -1011,6 +1302,34 @@
       ],
       "default": "preserve",
       "description": "How an object literal written with a line break after its opening brace is printed: 'preserve' keeps it expanded, 'collapse' joins it onto one line when it fits (Prettier objectWrap). Applies to TypeScript, TSX, JSX and a JavaScript file that contains JSX; it has no effect on JavaScript that js-beautify prints. Stylistic only; does not change the AST."
+    },
+    "prettier.experimentalTernaries": {
+      "type": "boolean",
+      "default": false,
+      "description": "Print ternaries in Prettier experimental style (experimentalTernaries): the condition and the branches are laid out on separate lines in a different shape. Applies to TypeScript, TSX, JSX and a JavaScript file that contains JSX; it has no effect on JavaScript that js-beautify prints. Stylistic only; does not change the AST. Prettier flags this option as experimental, so its layout may change between Prettier releases."
+    },
+    "experimentalTernaries": {
+      "type": "boolean",
+      "default": false,
+      "description": "Print ternaries in Prettier experimental style (experimentalTernaries): the condition and the branches are laid out on separate lines in a different shape. Applies to TypeScript, TSX, JSX and a JavaScript file that contains JSX; it has no effect on JavaScript that js-beautify prints. Stylistic only; does not change the AST. Prettier flags this option as experimental, so its layout may change between Prettier releases."
+    },
+    "prettier.experimentalOperatorPosition": {
+      "type": "string",
+      "enum": [
+        "start",
+        "end"
+      ],
+      "default": "end",
+      "description": "Where a binary operator goes when a long expression breaks across lines: 'end' keeps it at the end of the line, 'start' moves it to the beginning of the next line (Prettier experimentalOperatorPosition). Applies to TypeScript, TSX, JSX and a JavaScript file that contains JSX; it has no effect on JavaScript that js-beautify prints. Stylistic only; does not change the AST."
+    },
+    "experimentalOperatorPosition": {
+      "type": "string",
+      "enum": [
+        "start",
+        "end"
+      ],
+      "default": "end",
+      "description": "Where a binary operator goes when a long expression breaks across lines: 'end' keeps it at the end of the line, 'start' moves it to the beginning of the next line (Prettier experimentalOperatorPosition). Applies to TypeScript, TSX, JSX and a JavaScript file that contains JSX; it has no effect on JavaScript that js-beautify prints. Stylistic only; does not change the AST."
     }
   }
 }

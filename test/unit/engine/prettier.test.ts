@@ -159,6 +159,25 @@ describe('engine/prettier : stylistic option effects (each changes output)', () 
   });
 });
 
+describe('engine/prettier : object keys keep the quotes they were written with', () => {
+  // Prettier's own default ('as-needed') unquotes a key that needs no quotes, which
+  // turns a StringLiteral key into an Identifier: the guard then refused the WHOLE
+  // file, so one {"Accept": x} blocked every format of a TS, TSX or JSX document.
+  for (const [lang, code] of [
+    ['typescript', 'const h={"Accept":1,"Content-Type":2}\n'],
+    ['typescript', 'interface A{"json":string;b:number}\n'],
+    ['typescriptreact', 'const a=<B style={{"color":c}}/>\n'],
+    ['javascriptreact', "const a={'x':<i/>,y:1}\n"]
+  ] as const) {
+    it(`${lang}: ${JSON.stringify(code)} is formatted, not refused`, async () => {
+      const out = await fmt(code, {}, lang);
+      assert.notEqual(out, code, 'the layout must change');
+      assertGuardEquivalent(lang, code, out, 'quoted keys');
+      assert.equal(await fmt(out, {}, lang), out);
+    });
+  }
+});
+
 describe('engine/prettier : quoteProps is deliberately NOT consumed (AST-changing)', () => {
   // quoteProps is the one Prettier "quote" option that is NOT AST-invariant:
   // quoting an object key turns its babel node from Identifier into StringLiteral,

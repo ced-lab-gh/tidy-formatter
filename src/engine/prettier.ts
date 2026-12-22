@@ -261,7 +261,10 @@ function buildPrettierOptions(
     // The key used to be omitted in that case, which handed the document to
     // prettier's own 'lf' default and flattened a CRLF file (defect C-04's
     // class, on the Prettier family).
-    endOfLine: resolveEndOfLine(options)
+    endOfLine: resolveEndOfLine(options),
+    // Keys keep the quotes they were written with. Prettier's 'as-needed' default
+    // unquotes them, which changes the AST, so the guard refused the whole file.
+    quoteProps: 'preserve'
   };
 
   // ONE width, chosen by layer order upstream (see resolvePrintWidth).

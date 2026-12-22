@@ -76,3 +76,4 @@ HANDOFF.md
 **/*.ts
 **/.DS_Store
 **/tsconfig.tsbuildinfo
+.mocharc.json
