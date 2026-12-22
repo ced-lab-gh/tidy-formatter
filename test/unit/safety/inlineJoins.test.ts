@@ -21,6 +21,9 @@ const REFUSED: ReadonlyArray<[string, string, string]> = [
   ['space inside empty span', '<p>a<span> </span>b</p>', '<p>a<span></span>b</p>'],
   ['wbr', '<p>a<wbr>b</p>', '<p>a\n<wbr>b</p>'],
   ['inside template', '<template><b>a</b><font>b</font></template>', '<template><b>a</b>\n<font>b</font></template>'],
+  ['inline-block divs', '<div style="display:inline-block;width:50%">A</div><div style="display:inline-block;width:50%">B</div>', '<div style="display:inline-block;width:50%">A</div>\n<div style="display:inline-block;width:50%">B</div>'],
+  ['inline li', '<ul><li style="display: inline">a</li><li style="DISPLAY:INLINE !important">b</li></ul>', '<ul>\n  <li style="display: inline">a</li>\n  <li style="DISPLAY:INLINE !important">b</li>\n</ul>'],
+  ['inline-flex after a word', '<div>a<div style="color:red;display:inline-flex">b</div></div>', '<div>a\n  <div style="color:red;display:inline-flex">b</div>\n</div>'],
   ['foreignObject', '<svg><foreignObject><b>a</b><font>b</font></foreignObject></svg>', '<svg><foreignObject><b>a</b>\n<font>b</font></foreignObject></svg>']
 ];
 
@@ -33,6 +36,8 @@ const ACCEPTED: ReadonlyArray<[string, string, string]> = [
   ['svg shapes', '<svg><g><path d="M0"/><path d="M1"/></g></svg>', '<svg>\n  <g>\n    <path d="M0" />\n    <path d="M1" />\n  </g>\n</svg>'],
   ['svg text elements', '<svg><text>a</text><text>b</text></svg>', '<svg>\n  <text>a</text>\n  <text>b</text>\n</svg>'],
   ['script between blocks', '<div></div><script>x()</script><div></div>', '<div></div>\n<script>x()</script>\n<div></div>'],
+  ['display block again', '<div style="display:inline;display:block">a</div><div>b</div>', '<div style="display:inline;display:block">a</div>\n<div>b</div>'],
+  ['other property', '<div style="--display:inline">a</div><div>b</div>', '<div style="--display:inline">a</div>\n<div>b</div>'],
   ['comment', '<p><b>a</b><!-- c --> <b>b</b></p>', '<p><b>a</b>\n  <!-- c -->\n  <b>b</b></p>'],
   ['head', '<html><head><meta charset="utf-8"><title>t</title></head><body></body></html>', '<html>\n<head>\n  <meta charset="utf-8">\n  <title>t</title>\n</head>\n<body></body>\n</html>']
 ];

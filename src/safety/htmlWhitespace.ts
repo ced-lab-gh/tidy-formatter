@@ -554,6 +554,33 @@ function splitCssDeclarations(text: string): Array<{ prop: string; value: string
   return declarations;
 }
 
+// What `display` makes of a block element; any other known value leaves it one.
+const INLINE_DISPLAYS: ReadonlyMap<string, 'inline' | 'box' | undefined> = new Map([
+  ['inline', 'inline'],
+  ['inline flow', 'inline'],
+  ...['inline-block', 'inline-flex', 'inline-grid', 'inline-table', 'inline flow-root',
+    'inline flex', 'inline grid', 'inline table'].map((value) => [value, 'box'] as const),
+  ...['block', 'flex', 'grid', 'table', 'flow-root', 'list-item', 'contents', 'none'].map(
+    (value) => [value, undefined] as const
+  )
+]);
+
+/** Whether the `style` attribute lays its element out in a line, and how. */
+export function inlineDisplay(attrs: HtmlAttr[] | undefined): 'inline' | 'box' | undefined {
+  const style = attrs?.find((attr) => attr.name.toLowerCase() === 'style')?.value;
+  if (style === undefined || !/display|\\/i.test(style)) {
+    return undefined;
+  }
+  let result: 'inline' | 'box' | undefined;
+  for (const { prop, value } of splitCssDeclarations(style)) {
+    const keywords = value.replace(/!\s*important\s*$/i, '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (prop === 'display' && INLINE_DISPLAYS.has(keywords)) {
+      result = INLINE_DISPLAYS.get(keywords);
+    }
+  }
+  return result;
+}
+
 /**
  * The CSS whitespace significance an element declares in its `style` attribute,
  * or undefined when it declares none (so the inherited value stands).
