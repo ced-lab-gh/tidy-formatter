@@ -37,6 +37,7 @@ let shown: Shown[] = [];
 let answer: Answer = () => undefined;
 let cancelOnFirstFile = false;
 let scopeChoice: string | undefined;
+let folderChoice: string | undefined;
 const originals: Loose = {};
 
 function replaceWindow(): void {
@@ -46,6 +47,7 @@ function replaceWindow(): void {
     'showWarningMessage',
     'showErrorMessage',
     'showQuickPick',
+    'showOpenDialog',
     'withProgress'
   ]) {
     originals[name] = window[name];
@@ -65,6 +67,8 @@ function replaceWindow(): void {
   window.showWarningMessage = prompt;
   window.showErrorMessage = prompt;
   window.showQuickPick = async () => scopeChoice;
+  window.showOpenDialog = async () =>
+    folderChoice === undefined ? undefined : [vscode.Uri.file(folderChoice)];
   window.withProgress = (options: any, task: any) =>
     originals.withProgress(options, (progress: any, token: vscode.CancellationToken) => {
       if (!cancelOnFirstFile || !String(options.title).startsWith('Tidy: checking')) {
@@ -163,6 +167,7 @@ describe('BATCH integration : several files in a real VS Code host', function ()
     answer = () => undefined;
     cancelOnFirstFile = false;
     scopeChoice = undefined;
+    folderChoice = undefined;
   });
 
   after(async () => {
@@ -242,21 +247,21 @@ describe('BATCH integration : several files in a real VS Code host', function ()
     const tabs = vscode.window.tabGroups.all.flatMap((group) => group.tabs);
     console.log(`        editor tabs after applyEdit: ${tabs.map((t) => t.label).join(', ')}`);
 
-    // One undo, from the one file that is on screen.
+    // One undo, from the one file that is on screen. A test host shows no
+    // dialog: a real window may ask before reverting every file.
     const editor = await vscode.window.showTextDocument(await openDocument(root, 'open.css'));
-    let undoError = '';
-    try {
-      await vscode.commands.executeCommand('undo');
-    } catch (error) {
-      undoError = String(error);
-    }
-    await waitUntil(() => editor.document.getText() === FILES['open.css'], 3000);
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    const reverted: string[] = [];
-    for (const name of TO_FORMAT) {
-      if ((await openDocument(root, name)).getText() === FILES[name]) reverted.push(name);
-    }
-    console.log(`        reverted by one undo: ${reverted.join(', ') || 'none'} ${undoError}`);
+    await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
+    const documents = await Promise.all(TO_FORMAT.map((name) => openDocument(root, name)));
+    const reverted = (): string[] =>
+      TO_FORMAT.filter((name, i) => documents[i].getText() === FILES[name]);
+    const started = Date.now();
+    await vscode.commands.executeCommand('undo');
+    await waitUntil(() => reverted().length === TO_FORMAT.length, 20_000);
+    console.log(
+      `        reverted by one undo from ${path.basename(editor.document.uri.fsPath)}: ` +
+        `${reverted().join(', ') || 'none'} (${Date.now() - started} ms)`
+    );
+    assert.deepEqual(reverted(), [...TO_FORMAT]);
   });
 
   it('Save These Files writes exactly the formatted files to disk', async () => {
@@ -303,6 +308,63 @@ describe('BATCH integration : several files in a real VS Code host', function ()
       [CANCELLED]
     );
     assertNothingWritten(root);
+  });
+
+  it('Format can be confirmed from beside the report', async () => {
+    const root = makeFolder(FILES);
+    answer = (s) => (s.modal ? 'Show Report' : s.actions.find((a) => a.startsWith('Format ')));
+    await runOn('format', root);
+
+    assert.equal(shown[1].message, 'Tidy: read the report, then confirm. Nothing has been written yet.');
+    assert.equal(shown[2].message, 'Tidy: formatted 3 files.');
+    assert.deepEqual(dirtyUnder(root), [...TO_FORMAT]);
+  });
+
+  it('never overwrites a change made on disk while the recap was open', async () => {
+    const root = makeFolder(FILES);
+    const external = 'z{color:green}\n';
+    answer = (s) => {
+      if (!s.modal) return 'Save These Files';
+      fs.writeFileSync(path.join(root, 'a.css'), external);
+      return s.actions[0];
+    };
+    await runOn('format', root);
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+
+    console.log(`        prompts: ${shown.map((s) => s.message).join(' / ')}`);
+    assert.equal(onDisk(root, 'a.css'), external);
+  });
+
+  it('walks the workspace or a picked folder with the exclusions, .gitignore aside', async () => {
+    const root = makeFolder({
+      'in.css': 'a{color:red}\n',
+      '.gitignore': 'ignored-by-git.css\n',
+      'ignored-by-git.css': 'a{color:red}\n',
+      'vendor/v.css': 'a{color:red}\n',
+      'generated/g.css': 'a{color:red}\n'
+    });
+    const search = vscode.workspace.getConfiguration('search');
+    const files = vscode.workspace.getConfiguration('files');
+    await search.update('exclude', { '**/vendor': true }, vscode.ConfigurationTarget.Workspace);
+    await files.update('exclude', { '**/generated': true }, vscode.ConfigurationTarget.Workspace);
+    try {
+      for (const scope of ['Whole workspace', 'A folder...']) {
+        scopeChoice = scope;
+        folderChoice = root;
+        answer = (s) => (s.actions.includes('Show Report') ? 'Show Report' : undefined);
+        await vscode.commands.executeCommand('tidy.checkFiles');
+        const lines = (vscode.window.activeTextEditor?.document.getText() ?? '')
+          .split(/\r?\n/)
+          .filter((line) => line.includes(path.basename(root)))
+          .map((line) => line.replace(/^.*batch-tmp-[^/]+\/([^`]+)`.*$/, '$1'))
+          .sort();
+        assert.deepEqual(lines, ['ignored-by-git.css', 'in.css'], scope);
+        await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
+      }
+    } finally {
+      await search.update('exclude', undefined, vscode.ConfigurationTarget.Workspace);
+      await files.update('exclude', undefined, vscode.ConfigurationTarget.Workspace);
+    }
   });
 
   it('lists the files Git reports as changed', async () => {
@@ -368,8 +430,10 @@ describe('BATCH integration : several files in a real VS Code host', function ()
         const { tabSize, insertSpaces } = editor.options;
         const guessed = guessIndentation(samples[name], { tabSize: 4, insertSpaces: true });
         assert.deepEqual(guessed, { tabSize, insertSpaces }, `detection of ${name}`);
+        await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
         await runFormatDocument();
-        await waitUntil(() => editor.document.isDirty, 5000);
+        await waitUntil(() => editor.document.getText() !== samples[name], 20_000);
+        assert.notEqual(editor.document.getText(), samples[name], `Format Document on ${name}`);
         const batch = (await openDocument(closed, name)).getText();
         if (batch !== editor.document.getText()) differences.push(name);
       }
