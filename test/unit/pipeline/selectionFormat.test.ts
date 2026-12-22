@@ -10,6 +10,9 @@ type LoadFn = (request: string, parent: unknown, isMain: boolean) => unknown;
 type Compute = typeof import('../../../src/pipeline/formatDocument').computeFormat;
 
 const vscodeStub = {
+  Range: class {
+    constructor(readonly start: number, readonly end: number) {}
+  },
   window: {
     createOutputChannel: () => ({ appendLine: () => undefined, dispose: () => undefined })
   },
@@ -29,7 +32,8 @@ function documentOf(languageId: string, text: string): unknown {
     uri: { path: '/w/sample', fsPath: '/w/sample', toString: () => 'file:///w/sample' },
     getText: (range?: { start: number; end: number }) =>
       range === undefined ? text : text.slice(range.start, range.end),
-    offsetAt: (position: number) => position
+    offsetAt: (position: number) => position,
+    positionAt: (offset: number) => offset
   };
 }
 
@@ -223,6 +227,17 @@ describe('pipeline/formatDocument : computeFormat on a selection', () => {
         '    .m',
         '@c}',
         '@media screen {\n    .m(@c:red) {\n        color: @c;\n    }\n}\n'
+      ));
+  });
+
+  describe('takes a prettier-ignore directive into the selection', () => {
+    it('inside a block, with the indentation and CRLF kept', () =>
+      expectSelection(
+        'typescript',
+        'function f() {\r\n    // prettier-ignore\r\n    const m = [1,0,\r\n      0,1];\r\n    g( );\r\n}\r\n',
+        'const m',
+        'g( );',
+        'function f() {\r\n    // prettier-ignore\r\n    const m = [1,0,\r\n      0,1];\r\n    g();\r\n}\r\n'
       ));
   });
 

@@ -441,6 +441,37 @@ export function selectionExposesIgnoredNode(
 }
 
 /**
+ * The selection grown to take in, from the start of its line, every directive
+ * that governs a node it overlaps, and that node: the text Prettier is then
+ * handed holds the directive. Undefined when there is nothing to grow or the
+ * document does not parse.
+ */
+export function widenSelectionOverIgnored(
+  languageId: LangId,
+  text: string,
+  start: number,
+  end: number
+): { start: number; end: number } | undefined {
+  const nodes = findPrettierIgnoredNodes(languageId, text) ?? [];
+  let from = start;
+  let to = end;
+  // Each turn takes one directive in, so this ends.
+  for (;;) {
+    const node = nodes.find((one) => selectionExposesIgnoredNode([one], from, to));
+    if (node === undefined) {
+      break;
+    }
+    let head = Math.min(node.directiveStart, node.nodeStart);
+    while (head > 0 && text[head - 1] !== '\n' && text[head - 1] !== '\r') {
+      head -= 1;
+    }
+    from = Math.min(from, head);
+    to = Math.max(to, node.nodeEnd, node.directiveEnd);
+  }
+  return from === start && to === end ? undefined : { start: from, end: to };
+}
+
+/**
  * The refusal question for one selection. Cheap when it can be: a document that
  * never mentions the directive is answered "safe" before any parse. (The scan is
  * not narrowed to "outside the selection": a comment cut by the selection edge

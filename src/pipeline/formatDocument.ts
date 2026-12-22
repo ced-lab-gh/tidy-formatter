@@ -4,7 +4,7 @@
 // Format and any batch use call computeFormat and decide what to do with the
 // answer. It needs no open editor: a document, indentation options and a token.
 import type * as vscode from 'vscode';
-import { workspace } from 'vscode';
+import { Range, workspace } from 'vscode';
 import type { FormatOutcome, FormatRequest, LangId, ResolvedOptions } from '../types';
 import { SUPPORTED_LANG_IDS } from '../types';
 import {
@@ -33,6 +33,7 @@ import { cutsThroughMarkup, withSliceEdges } from '../engine/sliceEdges';
 import {
   checkSelectionAgainstPrettierIgnore,
   isPrettierIgnoreLanguage,
+  widenSelectionOverIgnored,
   type CoveredSpan,
   type SelectionIgnoreCheck
 } from '../engine/prettierIgnore';
@@ -709,13 +710,78 @@ function toComputed(
 /**
  * Run the whole chain: enable and size gates, ignore layer, options, masks,
  * engine, CSS fallback, guard and edge rules. `range` formats a selection.
- * Writes nothing and records nothing.
+ * Writes nothing and records nothing. `onLongFormat` is told the size of a
+ * large document just before its format starts.
  */
 export async function computeFormat(
   document: vscode.TextDocument,
   formattingOptions: vscode.FormattingOptions,
   token: vscode.CancellationToken,
-  range?: vscode.Range
+  range?: vscode.Range,
+  onLongFormat?: (bytes: number) => void
+): Promise<ComputedFormat> {
+  const result = await computeSpan(
+    document,
+    formattingOptions,
+    token,
+    range,
+    onLongFormat
+  );
+  if (range === undefined || result.detail !== IGNORE_OUTSIDE_SELECTION_REASON) {
+    return result;
+  }
+  return (
+    (await computeWidened(document, formattingOptions, token, range, result)) ??
+    result
+  );
+}
+
+/**
+ * A selection a prettier-ignore directive outside it would be lost on, formatted
+ * again with the directive taken in. Undefined (the refusal stands) unless that
+ * succeeds and every byte added around the selection comes back verbatim.
+ */
+async function computeWidened(
+  document: vscode.TextDocument,
+  formattingOptions: vscode.FormattingOptions,
+  token: vscode.CancellationToken,
+  range: vscode.Range,
+  refused: ComputedFormat
+): Promise<ComputedFormat | undefined> {
+  const text = document.getText();
+  const start = document.offsetAt(range.start);
+  const end = document.offsetAt(range.end);
+  const wide = widenSelectionOverIgnored(
+    refused.languageId as LangId,
+    text,
+    start,
+    end
+  );
+  if (wide === undefined) {
+    return undefined;
+  }
+  const retry = await computeSpan(
+    document,
+    formattingOptions,
+    token,
+    new Range(document.positionAt(wide.start), document.positionAt(wide.end))
+  );
+  if (retry.status === 'already-tidy' || retry.status === 'cancelled') {
+    return retry;
+  }
+  return retry.status === 'applied' &&
+    retry.output?.startsWith(text.slice(wide.start, start)) &&
+    retry.output.endsWith(text.slice(end, wide.end))
+    ? retry
+    : undefined;
+}
+
+async function computeSpan(
+  document: vscode.TextDocument,
+  formattingOptions: vscode.FormattingOptions,
+  token: vscode.CancellationToken,
+  range: vscode.Range | undefined,
+  onLongFormat?: (bytes: number) => void
 ): Promise<ComputedFormat> {
   const scope: FormatScope = range ? 'selection' : 'document';
 
@@ -906,6 +972,13 @@ export async function computeFormat(
           prefix: fullText.slice(0, startOffset),
           suffix: fullText.slice(endOffset)
         };
+
+  const bytes = byteLength(fullText);
+  if (onLongFormat !== undefined && bytes > LONG_FORMAT_BYTES) {
+    onLongFormat(bytes);
+    // Let the announcement leave the host before the synchronous work.
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  }
 
   const outcome = await runFormat(
     languageId,

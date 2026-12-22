@@ -252,6 +252,26 @@ function recordOutcome(
   getTidyOutputChannel().appendLine(formatChannelLine(record));
 }
 
+/** The (status, document) pairs already shown a message this session. */
+const toldOnce = new Set<string>();
+
+/**
+ * True the first time only. With format on save or on paste the same skip or
+ * refusal comes back at every keystroke pause: after one message, the status bar
+ * and the channel carry it.
+ */
+function firstTimeTold(document: vscode.TextDocument, status: FormatStatus): boolean {
+  const key = `${status} ${document.uri.toString()}`;
+  if (toldOnce.has(key)) return false;
+  toldOnce.add(key);
+  return true;
+}
+
+/** Start the session over. For tests. */
+export function resetToldMessages(): void {
+  toldOnce.clear();
+}
+
 /**
  * Append a content-free notice line to the Tidy output channel, in the same
  * shape as a format record line. Used when a documented directive present in the
@@ -280,7 +300,18 @@ async function provideEdits(
   token: vscode.CancellationToken,
   range: vscode.Range | undefined
 ): Promise<vscode.TextEdit[]> {
-  const result = await computeFormat(document, formattingOptions, token, range);
+  const result = await computeFormat(
+    document,
+    formattingOptions,
+    token,
+    range,
+    (bytes) =>
+      appendChannelNotice(
+        document,
+        document.languageId,
+        `formatting ${Math.round(bytes / 1024)} KB, this can take a while`
+      )
+  );
   const { status, languageId, scope, engineId, detail } = result;
 
   for (const notice of result.notices) {
@@ -295,6 +326,7 @@ async function provideEdits(
   }
 
   if (status === 'too-large' && result.sizeLimit !== undefined) {
+    if (!firstTimeTold(document, status)) return [];
     const sizeLimit = result.sizeLimit;
     const maxKb = sizeLimit.limitKB;
     // English per the v0.3.0 string migration; the button opens the Settings UI
@@ -317,9 +349,10 @@ async function provideEdits(
   }
 
   if (
-    status === 'guard-rejected' ||
-    status === 'engine-error' ||
-    status === 'restore-failed'
+    (status === 'guard-rejected' ||
+      status === 'engine-error' ||
+      status === 'restore-failed') &&
+    firstTimeTold(document, status)
   ) {
     // Non-blocking, non-modal: the file is intact, we just inform. Only the
     // WORDING depends on whether an equivalence verdict actually exists

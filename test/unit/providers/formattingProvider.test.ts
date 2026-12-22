@@ -242,6 +242,7 @@ interface ProviderModule {
   IGNORE_OUTSIDE_SELECTION_WARNING_MESSAGE: string;
   /** The reason recorded for that refusal. */
   IGNORE_OUTSIDE_SELECTION_REASON: string;
+  resetToldMessages(): void;
   /** The notice when that refusal could not be decided (the file does not parse). */
   IGNORE_UNCHECKED_NOTICE: string;
 }
@@ -330,6 +331,7 @@ describe('providers/formattingProvider : the format seam, end to end', () => {
     state.ignoreCheckFault = undefined;
     state.rcFailClosed = undefined;
     clearLastFormat();
+    providers.resetToldMessages();
   });
 
   /** Format a whole document and return the edits it produced. */
@@ -1599,37 +1601,41 @@ describe('providers/formattingProvider : the format seam, end to end', () => {
   const matrixAt = IGNORE_SOURCE.indexOf('const matrix');
   const matrixEnd = matrixAt + IGNORED_MATRIX.length;
 
-  it('M3-1: refuses a selection over the node, with the directive left outside', async () => {
+  it('M3-1: widens a selection over the node to take the directive in', async () => {
     const document = new FakeDocument('typescriptreact', IGNORE_SOURCE, '/w/ig1.tsx');
 
     const edits = await formatSelection(document, matrixAt, IGNORE_SOURCE.length);
 
-    assert.equal(edits.length, 0, 'zero edits: the protected node must stay as written');
-    const record = lastRecord(document);
-    assert.equal(record.scope, 'selection');
-    // The provider decided this itself: no guard verdict exists to report.
-    assert.equal(record.status, 'engine-error');
-    assert.equal(record.detail, providers.IGNORE_OUTSIDE_SELECTION_REASON);
-    assert.equal(record.engineId, 'prettier');
+    assert.equal(edits.length, 1);
+    assert.equal(edits[0].range.start.offset, ignoreAt, 'the edit starts at the directive line');
+    const applied = applyEdits(IGNORE_SOURCE, edits);
+    assert.ok(applied.includes('// prettier-ignore\n' + IGNORED_MATRIX), 'verbatim');
+    assert.ok(applied.endsWith('const b = 2;\n'), 'and the rest is formatted');
+    assert.ok(applied.startsWith('const  a   =   1;\n'), 'outside is untouched');
+    assert.equal(state.warnings.length, 0);
   });
 
-  it('M3-1: the buffer is byte-identical afterwards, protected node included', async () => {
+  it('M3-1: the protected node alone is a quiet no-op', async () => {
     const document = new FakeDocument('typescriptreact', IGNORE_SOURCE, '/w/ig2.tsx');
 
-    const applied = applyEdits(
-      IGNORE_SOURCE,
-      await formatSelection(document, matrixAt, matrixEnd)
-    );
+    const edits = await formatSelection(document, matrixAt, matrixEnd);
 
-    assert.equal(applied, IGNORE_SOURCE);
-    assert.ok(applied.includes(IGNORED_MATRIX));
+    assert.equal(edits.length, 0);
+    assert.equal(lastRecord(document).status, 'already-tidy');
+    assert.equal(state.warnings.length, 0);
   });
 
-  it('M3-1: says to use Format Document, with the usual two remedies', async () => {
-    const document = new FakeDocument('typescriptreact', IGNORE_SOURCE, '/w/ig3.tsx');
+  it('M3-1: still refuses when widening would rewrite code outside the selection', async () => {
+    // The directive shares its line with code the user did not select.
+    const source = 'foo  (  ); /* prettier-ignore */ const  m  =  [1,0,\n 0,1];\n';
+    const document = new FakeDocument('typescript', source, '/w/ig3.ts');
 
-    await formatSelection(document, matrixAt, IGNORE_SOURCE.length);
+    const edits = await formatSelection(document, source.indexOf('const'), source.length);
 
+    assert.equal(edits.length, 0);
+    assert.equal(lastRecord(document).status, 'engine-error');
+    assert.equal(lastRecord(document).detail, providers.IGNORE_OUTSIDE_SELECTION_REASON);
+    assert.equal(lastRecord(document).engineId, 'prettier');
     assert.deepEqual(state.warnings, [providers.IGNORE_OUTSIDE_SELECTION_WARNING_MESSAGE]);
     assert.deepEqual(state.warningActions[0], ['Explain', 'Report Issue']);
     assert.ok(
@@ -1712,7 +1718,7 @@ describe('providers/formattingProvider : the format seam, end to end', () => {
     assert.ok(!state.warnings.includes(providers.IGNORE_OUTSIDE_SELECTION_WARNING_MESSAGE));
   });
 
-  it('M3-1: a selection INSIDE the protected node is refused when it would write', async () => {
+  it('M3-1: a selection INSIDE the protected node writes nothing', async () => {
     const source =
       'const  z   =   1;\n// prettier-ignore\nfunction keep() {\n  const  p   =   [1,0,\n     0,1];\n  return   p\n}\n';
     const document = new FakeDocument('typescript', source, '/w/ig10.ts');
@@ -1721,13 +1727,7 @@ describe('providers/formattingProvider : the format seam, end to end', () => {
 
     const edits = await formatSelection(document, start, end);
 
-    assert.equal(edits.length, 0);
     assert.equal(applyEdits(source, edits), source);
-    assert.ok(
-      lastRecord(document).detail === providers.IGNORE_OUTSIDE_SELECTION_REASON ||
-        lastRecord(document).status === 'engine-error',
-      'refused by this rule, or by the engine if the slice does not parse'
-    );
   });
 
   it('M3-1: a trailing directive governs the node before it', async () => {
@@ -1736,8 +1736,8 @@ describe('providers/formattingProvider : the format seam, end to end', () => {
 
     const edits = await formatSelection(document, 0, source.indexOf('// prettier-ignore') - 1);
 
-    assert.equal(edits.length, 0, 'the directive is outside the selection: refused');
-    assert.equal(lastRecord(document).detail, providers.IGNORE_OUTSIDE_SELECTION_REASON);
+    assert.equal(applyEdits(source, edits), source, 'the node stays as written');
+    assert.equal(lastRecord(document).status, 'already-tidy');
   });
 
   it('M3-1: a .jsx is on the Prettier path too', async () => {
@@ -1753,9 +1753,9 @@ describe('providers/formattingProvider : the format seam, end to end', () => {
       jsxSource.length
     );
 
-    assert.equal(edits.length, 0, 'javascriptreact must be refused');
-    assert.equal(lastRecord(document).engineId, 'prettier');
-    assert.equal(lastRecord(document).detail, providers.IGNORE_OUTSIDE_SELECTION_REASON);
+    const applied = applyEdits(jsxSource, edits);
+    assert.ok(applied.includes(IGNORED_MATRIX), 'the node stays as written');
+    assert.ok(applied.includes('<p x="1">y</p>'), 'and the rest is formatted');
   });
 
   it('M3-1: a .js on the Prettier path keeps a node its own mask already protects', async () => {
@@ -2173,6 +2173,48 @@ describe('providers/formattingProvider : the format seam, end to end', () => {
   /* ------------------------------------------------------------------ */
   /* ADD-15 : Vue SFC through the real provider                          */
   /* ------------------------------------------------------------------ */
+
+  describe('one message per document and status, per session', () => {
+    const broken = 'const a = ;\n';
+
+    it('says an abort once, then only records and logs it', async () => {
+      const document = new FakeDocument('typescript', broken, '/w/once.ts');
+
+      await formatDocument(document);
+      await formatDocument(document);
+
+      assert.equal(state.warnings.length, 1);
+      assert.equal(lastRecord(document).status, 'engine-error');
+      assert.equal(
+        state.channelLines.filter((line) => line.includes('engine-error')).length,
+        2
+      );
+    });
+
+    it('says it again for another document', async () => {
+      await formatDocument(new FakeDocument('typescript', broken, '/w/one.ts'));
+      await formatDocument(new FakeDocument('typescript', broken, '/w/two.ts'));
+
+      assert.equal(state.warnings.length, 2);
+    });
+
+    it('says a skipped large file once', async () => {
+      const large = ' '.repeat(6 * 1024 * 1024);
+      const document = new FakeDocument('css', large, '/w/large.css');
+
+      await formatDocument(document);
+      await formatDocument(document);
+
+      assert.equal(state.infos.length, 1);
+    });
+
+    it('announces a long format in the channel before it runs', async () => {
+      const text = '[' + '1,'.repeat(150000) + '1]';
+      await formatDocument(new FakeDocument('json', text, '/w/long.json'));
+
+      assert.match(state.channelLines[0], /notice: formatting \d+ KB, this can take a while$/);
+    });
+  });
 
   describe('ADD-15 : a Vue SFC goes through the same provider seam', () => {
     const SFC =
