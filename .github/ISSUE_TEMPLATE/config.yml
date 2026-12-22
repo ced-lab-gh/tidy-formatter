@@ -1,0 +1,10 @@
+# Blank issues stay enabled on purpose: the Tidy: Report an Issue command opens
+# /issues/new with a prefilled body, and that prefill only reaches a blank issue.
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/ced-lab-gh/tidy-formatter/security/advisories/new
+    about: Report a security problem privately. Please do not open a public issue for it.
+  - name: Questions and discussion
+    url: https://github.com/ced-lab-gh/tidy-formatter/issues
+    about: Check existing issues before opening a new one.

@@ -46,6 +46,10 @@ _probe*/**
 
 # ── Repo doc not needed inside the VSIX ──
 PUBLISHING.md
+CONTRIBUTING.md
+CODE_OF_CONDUCT.md
+SECURITY.md
+.gitattributes
 
 # ── Local-only internal working docs (strategy / mining / growth /
 #    build reports / vsix archive), consolidated under _internal/. ──

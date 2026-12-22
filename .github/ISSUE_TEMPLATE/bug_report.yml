@@ -1,0 +1,86 @@
+name: Bug report
+description: Tidy formats a file wrongly, refuses a file it should format, or breaks something
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The smallest input that reproduces the problem is the most useful thing you can send.
+        The **Tidy: Report an Issue** command in VS Code fills in most of the environment fields below.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did and what Tidy did.
+    validations:
+      required: true
+
+  - type: textarea
+    id: input
+    attributes:
+      label: Minimal input to reproduce
+      description: The shortest snippet that shows the problem, with the file extension or language.
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected-actual
+    attributes:
+      label: Expected vs. actual
+      description: What you expected the output to be, and what you got.
+    validations:
+      required: true
+
+  - type: textarea
+    id: explain
+    attributes:
+      label: Explain Last Format output
+      description: "Run **Tidy: Explain Last Format** from the Command Palette right after the problem and paste the result here, if you can."
+      render: text
+
+  - type: input
+    id: tidy-version
+    attributes:
+      label: Tidy Formatter version
+      placeholder: "1.0.0"
+    validations:
+      required: true
+
+  - type: input
+    id: vscode-version
+    attributes:
+      label: VS Code version
+      placeholder: "1.100.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: language
+    attributes:
+      label: Language
+      description: The language id of the file, for example javascript, typescriptreact, css, html, vue.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: private-code
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed any private code, secrets, and personal data from the input above.
+          required: true
