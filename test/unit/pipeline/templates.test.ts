@@ -179,6 +179,33 @@ describe('html templates', () => {
     assert.ok(!reason.includes('secretname'));
   });
 
+  it('reads one-tag set and trans without swallowing a later block', () => {
+    const text = '{% set a = 1 %}<p>{% trans "x" %}</p>{% set b %}y{% endset %}{% trans %}z{% endtrans %}';
+    assert.deepEqual(islandsOf(text), [
+      '{% set a = 1 %}',
+      '{% trans "x" %}',
+      '{% set b %}y{% endset %}',
+      '{% trans %}z{% endtrans %}'
+    ]);
+  });
+
+  it('refuses a Markdown block, where indentation is syntax', () => {
+    for (const text of [
+      '<div>\n{{#markdown}}\n# x\n{{/markdown}}\n</div>',
+      '<div>\n{% call markdown() %}\n- a\n{% endcall %}\n</div>',
+      '<div>\n<%= markdown do %>\n- a\n<% end %>\n</div>',
+      '<div markdown="1">\n- a\n</div>',
+      '<div>\n<%= content_tag :pre do %>\n  a\n<% end %>\n</div>'
+    ]) {
+      assert.match(templateRefusal(text, '/w/a.hbs') ?? '', /Markdown/, text);
+    }
+    assert.equal(templateRefusal('<div>\n{{ post.markdown }}\n</div>', '/w/a.hbs'), undefined);
+  });
+
+  it('refuses attributes glued to a tag name by a template tag', () => {
+    assert.ok(templateRefusal('<ul>\n<li{% if a %} class="on"{% endif %}>x</li>\n</ul>', '/w/a.html'));
+  });
+
   it('stays linear on a file full of openers', () => {
     const started = Date.now();
     templateRefusal('<p>' + '{{ '.repeat(60000) + '{# '.repeat(60000) + '</p>', '/w/a.hbs');

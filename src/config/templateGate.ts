@@ -63,12 +63,9 @@ function matchEnd(text: string, pattern: RegExp, from: number): number {
   return pattern.exec(text) === null ? -1 : pattern.lastIndex;
 }
 
-/** Whether this block tag opens a body (`set` and `trans` have one-tag forms). */
-function needsEnd(name: string, rest: string): boolean {
-  if (name === 'set') {
-    return !rest.includes('=');
-  }
-  return name !== 'trans' && name !== 'style';
+/** `{% set a = 1 %}` and `{% trans "x" %}` stand alone: no end tag to look for. */
+function isOneTag(name: string, rest: string): boolean {
+  return (name === 'set' && rest.includes('=')) || (name === 'trans' && /^\s*["']/.test(rest));
 }
 
 /**
@@ -78,7 +75,7 @@ function needsEnd(name: string, rest: string): boolean {
 function statementEnd(text: string, at: number, firstEnd: number): number {
   const end = islandEnd(text, at, '%}', firstEnd);
   const tag = BLOCK_TAG.exec(text.slice(at, end));
-  if (tag === null || !VERBATIM_BLOCKS.has(tag[1])) {
+  if (tag === null || !VERBATIM_BLOCKS.has(tag[1]) || isOneTag(tag[1], tag[2])) {
     return end;
   }
   const closing = new RegExp(`\\{%[-+~]?\\s*end${tag[1]}\\b[\\s\\S]*?%\\}`, 'g');
@@ -86,7 +83,8 @@ function statementEnd(text: string, at: number, firstEnd: number): number {
   if (blockEnd !== -1) {
     return blockEnd;
   }
-  return needsEnd(tag[1], tag[2]) ? -1 : end;
+  // Django's `{% trans var %}` and a theme's `{% style %}` may have no end.
+  return tag[1] === 'trans' || tag[1] === 'style' ? end : -1;
 }
 
 /** End of the construct opened by `opener` at `at`: -1 unclosed, or no island. */
@@ -174,7 +172,7 @@ const HOLE = '\u0001';
 
 /** `config.yml.erb`, `theme.css.liquid`...: the template does not produce HTML. */
 const NOT_HTML_NAME =
-  /\.(yml|yaml|json|js|mjs|cjs|jsx|ts|tsx|css|scss|sass|less|sql|txt|text|md|csv|env|conf|cfg|toml|ini|properties|xml|rss|atom|sh)\.(erb|ejs|j2|jinja|jinja2|njk|nunjucks|twig|liquid|hbs|handlebars|mustache)$/i;
+  /\.(yml|yaml|json|js|mjs|cjs|jsx|ts|tsx|vue|css|scss|sass|less|sql|txt|text|md|csv|env|conf|cfg|toml|ini|properties|xml|rss|atom|sh)\.(erb|ejs|j2|jinja|jinja2|njk|nunjucks|twig|liquid|hbs|handlebars|mustache)$/i;
 
 const VOID = new Set(
   'area base br col embed hr img input keygen link meta param source track wbr'.split(' ')
@@ -253,6 +251,13 @@ function punch(text: string, spans: readonly TemplateIslandSpan[]): string {
   return parts.join('');
 }
 
+/** A helper that reads its block as Markdown or prints it preformatted: indentation counts. */
+const WHITESPACE_HELPER =
+  /<%[^%]*\b(content_tag[ (]+:?["']?|tag\.)(pre|textarea)\b/i;
+
+const MARKDOWN_BLOCK =
+  /\{\{~?#\*?\s*markdown\b|\{%[-+~]?\s*call\b[^%]*markdown|<%[^%]*\bmarkdown\b[^%]*(\bdo\b|\{)[^%]*%>|\smarkdown=["']?(1|block|span)\b/i;
+
 /**
  * Why this template must not be formatted, or undefined when it may. The reason
  * holds no byte of the file.
@@ -265,12 +270,15 @@ export function templateRefusal(document: string, path: string): string | undefi
   if (text.includes(HOLE)) {
     return REFUSED + 'it holds a control character';
   }
+  if (MARKDOWN_BLOCK.test(text) || WHITESPACE_HELPER.test(text)) {
+    return REFUSED + 'it holds a Markdown or preformatted helper block';
+  }
   const scan = scanTemplate(text);
   if (scan.unclosed) {
     return REFUSED + 'a template tag, comment or block is never closed';
   }
   const holes = punch(text, scan.spans);
-  const first = holes.replace(/<!--[\s\S]*?-->/g, '').replace(/[\u0001\s]+/g, '');
+  const first = holes.replace(/^(?:[\u0001\s]|<!--[\s\S]*?-->)+/, '');
   if (!/^<[a-zA-Z!]/.test(first)) {
     return REFUSED + 'it does not start with HTML markup';
   }
