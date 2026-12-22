@@ -291,6 +291,9 @@ describe('Tidy lifecycle (QA-04) : anti-hijack guarantees', function () {
 
   // (e) enable=false => Tidy disappears from "Format Document With…".
   it('(e) with tidy.<lang>.enable=false, Tidy provides no edits (absent from "Format With…")', async () => {
+    // Tidy is the default here, so Format Document really calls it. Without a default,
+    // VS Code asks which of its two CSS formatters to use and waits for an answer.
+    track(await setEditorConfig('defaultFormatter', 'ced-lab.tidy-formatter'));
     const document = await openFixture(
       'lifecycle/disabled.css',
       REFORMATTABLE_CSS,

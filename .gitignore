@@ -81,3 +81,6 @@ target/
 .DS_Store
 Thumbs.db
 
+
+# Local integration runs against an installed VS Code
+.vscode-test.local.mjs

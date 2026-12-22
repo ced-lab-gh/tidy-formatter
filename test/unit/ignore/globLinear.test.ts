@@ -152,7 +152,7 @@ function childProgram(globModule: string, rcModule: string, ignoreModule: string
 function runAdversarialCases(): Sample[] {
   const out = execFileSync(
     process.execPath,
-    ['--require', 'tsx', '-e', childProgram(GLOB_MODULE, RC_MODULE, IGNORE_MODULE)],
+    ['--require', 'tsx/cjs', '-e', childProgram(GLOB_MODULE, RC_MODULE, IGNORE_MODULE)],
     { cwd: REPO_ROOT, encoding: 'utf8', timeout: HARD_TIMEOUT_MS, killSignal: 'SIGKILL' }
   );
   return JSON.parse(out) as Sample[];
