@@ -290,7 +290,7 @@ export const STANDARD_INLINE_ELEMENTS: readonly string[] = Object.freeze(
 
 // Drawn inline by the browser, missing from the list above: a line break added
 // before one of them is a visible space.
-const MORE_INLINE_ELEMENTS = 'font nobr slot picture tspan textpath blink marquee'.split(' ');
+const MORE_INLINE_ELEMENTS = 'font nobr slot picture tspan textpath blink marquee rb rp rt rtc'.split(' ');
 
 /**
  * Components written with a capital (`<Icon>`), lower-cased as js-beautify

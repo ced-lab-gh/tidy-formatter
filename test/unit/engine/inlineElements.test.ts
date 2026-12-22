@@ -18,6 +18,7 @@ const PAGES: ReadonlyArray<[string, string]> = [
   ['textPath', '<div><p>x</p><svg><text><tspan>a</tspan><textPath href="#p">b</textPath></text></svg></div>'],
   ['blink', '<div><p><span>a</span><blink>b</blink></p></div>'],
   ['marquee', '<div><p><span>a</span><marquee>b</marquee></p></div>'],
+  ['ruby', '<div><p><ruby>a<rp>(</rp><rt>b</rt><rp>)</rp></ruby></p></div>'],
   ['PascalCase', '<div><p><span>Save</span><Icon></Icon></p></div>'],
   ['PascalCase dotted', '<div><p><span>Save</span><Ui.Icon></Ui.Icon></p></div>']
 ];
