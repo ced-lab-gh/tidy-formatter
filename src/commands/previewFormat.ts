@@ -126,7 +126,7 @@ export const GUARD_REJECTED_REASON =
  * already tidy, so there is nothing to preview or apply.
  */
 export const NO_CHANGE_REASON =
-  'this document is already formatted : there is nothing to change';
+  'this document is already formatted, so there is nothing to change';
 
 /**
  * Surfaced when the document already contains the template-island placeholder
@@ -201,7 +201,7 @@ export interface PreviewRefusal {
 function guardRejectionReason(reason: string | undefined): string {
   const detail = reason?.trim();
   return detail && detail.length > 0
-    ? `${GUARD_REJECTED_REASON} : ${detail}`
+    ? `${GUARD_REJECTED_REASON} (${detail})`
     : GUARD_REJECTED_REASON;
 }
 

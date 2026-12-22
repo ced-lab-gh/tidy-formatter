@@ -1,4 +1,4 @@
-// The text the user reads: messages that name the next action.
+// The text the user reads: punctuation, and messages that name the next action.
 // Sources are parsed, so comments are ignored and "a ' + 'b" reads as one string.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -40,6 +40,33 @@ function stringsOf(file: string): string[] {
   visit(ts.createSourceFile(file, read(file), ts.ScriptTarget.Latest, true));
   return found;
 }
+
+const SPACED_COLON = /\s:(\s|$)/m;
+/** Its strings are deliberately messy sample code, not prose. */
+const SAMPLE_CODE = 'src/commands/openPlayground.ts';
+
+describe('displayed strings : no space before a colon', () => {
+  it('in src/', () => {
+    const bad = sources('src')
+      .filter((file) => file !== SAMPLE_CODE)
+      .flatMap((file) =>
+        stringsOf(file)
+          .filter((text) => SPACED_COLON.test(text))
+          .map((text) => `${file}: ${text}`)
+      );
+    assert.deepEqual(bad, []);
+  });
+
+  it('in package.json and the walkthrough pages', () => {
+    const pages = readdirSync(path.join(ROOT, 'media/walkthrough'))
+      .filter((name) => name.endsWith('.md'))
+      .map((name) => `media/walkthrough/${name}`);
+    for (const file of ['package.json', ...pages]) {
+      const prose = read(file).replace(/^```[\s\S]*?^```/gm, '');
+      assert.doesNotMatch(prose, / : /, file);
+    }
+  });
+});
 
 const MIGRATE = 'Tidy: Migrate from JS-CSS-HTML Formatter';
 const UNSUPPORTED =

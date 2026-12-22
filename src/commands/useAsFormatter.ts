@@ -129,7 +129,7 @@ export const NO_WORKSPACE_PENDING_WARNING =
  * so the past tense is a report, not a promise.
  */
 export const NO_WORKSPACE_WRITTEN_WARNING =
-  'No workspace folder is open : Tidy was set as your default formatter in ' +
+  'No workspace folder is open, so Tidy was set as your default formatter in ' +
   'your User settings instead of the workspace.';
 
 /**

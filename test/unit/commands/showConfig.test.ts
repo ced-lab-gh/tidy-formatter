@@ -63,18 +63,18 @@ describe('commands/showConfig : constants', () => {
 describe('commands/showConfig : header', () => {
   it('shows the document path, language, fixed timestamp and (none found) soukformatrc', () => {
     const report = reportFor('css', resolved({ tabSize: 2 }));
-    assert.match(report, /^Tidy Formatter : Effective Configuration$/m);
-    assert.match(report, /^Document : \/proj\/src\/file$/m);
-    assert.match(report, /^Language : css$/m);
-    assert.match(report, new RegExp(`^Resolved : ${FIXED_NOW}$`, 'm'));
-    assert.match(report, /^\.soukformatrc : \(none found\)$/m);
+    assert.match(report, /^Tidy Formatter: Effective Configuration$/m);
+    assert.match(report, /^Document: \/proj\/src\/file$/m);
+    assert.match(report, /^Language: css$/m);
+    assert.match(report, new RegExp(`^Resolved: ${FIXED_NOW}$`, 'm'));
+    assert.match(report, /^\.soukformatrc: \(none found\)$/m);
   });
 
   it('resolves the .soukformatrc path in the header when one contributed', () => {
     const report = reportFor('css', resolved(), {
       soukformatrcPath: '/proj/.soukformatrc'
     });
-    assert.match(report, /^\.soukformatrc : \/proj\/\.soukformatrc$/m);
+    assert.match(report, /^\.soukformatrc: \/proj\/\.soukformatrc$/m);
   });
 
   it('renders the effective size limit line with key and source (ADD-08)', () => {
@@ -88,7 +88,7 @@ describe('commands/showConfig : header', () => {
     });
     assert.match(
       report,
-      /^Size limit : 10240 KB via tidy\.json\.maxFileSizeKB \(default\)$/m
+      /^Size limit: 10240 KB via tidy\.json\.maxFileSizeKB \(default\)$/m
     );
   });
 
@@ -103,13 +103,13 @@ describe('commands/showConfig : header', () => {
     });
     assert.match(
       report,
-      /^Size limit : disabled via tidy\.json\.maxFileSizeKB \(user setting\)$/m
+      /^Size limit: disabled via tidy\.json\.maxFileSizeKB \(user setting\)$/m
     );
   });
 
   it('renders "(not resolved)" when no size limit was provided', () => {
     const report = reportFor('css', resolved());
-    assert.match(report, /^Size limit : \(not resolved\)$/m);
+    assert.match(report, /^Size limit: \(not resolved\)$/m);
   });
 });
 
@@ -340,8 +340,8 @@ describe('commands/showConfig : ignore & coexistence (Axe 4.T8)', () => {
     const report = reportFor('css', resolved(), { ignoreStatus: baseStatus });
     assert.match(report, /Ignore & coexistence \(this document\)/);
     assert.match(report, /Tidy formats this file \(not ignored\)\./);
-    assert.match(report, /competing formatters : \(none detected\)/);
-    assert.match(report, /deferToOtherFormatters : notify/);
+    assert.match(report, /competing formatters: \(none detected\)/);
+    assert.match(report, /deferToOtherFormatters: notify/);
   });
 
   it('surfaces a .soukformatignore exclusion as a SKIP (with the file path)', () => {
@@ -353,8 +353,8 @@ describe('commands/showConfig : ignore & coexistence (Axe 4.T8)', () => {
       }
     });
     assert.match(report, /Tidy SKIPS this file .* via \.soukformatignore\./);
-    assert.match(report, /\.soukformatignore : \/proj\/\.soukformatignore/);
-    assert.match(report, /\.soukformatignore excludes this file : yes/);
+    assert.match(report, /\.soukformatignore: \/proj\/\.soukformatignore/);
+    assert.match(report, /\.soukformatignore excludes this file: yes/);
   });
 
   it('says WHY when the exclusion is a fail-closed one (which line, and the reason)', () => {
@@ -369,12 +369,12 @@ describe('commands/showConfig : ignore & coexistence (Axe 4.T8)', () => {
         ignoreFileProblem: problem
       }
     });
-    assert.match(report, /\.soukformatignore excludes this file : yes/);
+    assert.match(report, /\.soukformatignore excludes this file: yes/);
     const lines = report.split('\n');
-    assert.ok(lines.includes('  .soukformatignore problem : ' + problem));
+    assert.ok(lines.includes('  .soukformatignore problem: ' + problem));
     // The problem line sits right under the "excludes this file" line it explains.
-    const at = lines.findIndex((line) => line.includes('excludes this file : yes'));
-    assert.ok(lines[at + 1].startsWith('  .soukformatignore problem : line 3:'));
+    const at = lines.findIndex((line) => line.includes('excludes this file: yes'));
+    assert.ok(lines[at + 1].startsWith('  .soukformatignore problem: line 3:'));
   });
 
   it('prints no problem line for an ordinary exclusion', () => {
@@ -393,14 +393,14 @@ describe('commands/showConfig : ignore & coexistence (Axe 4.T8)', () => {
       ignoreStatus: { ...baseStatus, fileIgnoredByMarker: true }
     });
     assert.match(report, /Tidy SKIPS this file .* via in-source file-ignore marker\./);
-    assert.match(report, /in-source file-ignore marker : yes/);
+    assert.match(report, /in-source file-ignore marker: yes/);
   });
 
   it('counts in-source protected regions kept verbatim', () => {
     const report = reportFor('css', resolved(), {
       ignoreStatus: { ...baseStatus, protectedRegionCount: 2 }
     });
-    assert.match(report, /in-source protected regions : 2 \(kept verbatim\)/);
+    assert.match(report, /in-source protected regions: 2 \(kept verbatim\)/);
   });
 
   it('lists detected competing formatters and the deference setting', () => {
@@ -411,8 +411,8 @@ describe('commands/showConfig : ignore & coexistence (Axe 4.T8)', () => {
         deferenceSetting: 'silent-defer'
       }
     });
-    assert.match(report, /competing formatters : Prettier, Biome/);
-    assert.match(report, /deferToOtherFormatters : silent-defer/);
+    assert.match(report, /competing formatters: Prettier, Biome/);
+    assert.match(report, /deferToOtherFormatters: silent-defer/);
     assert.match(report, /Tidy never changes your default formatter/);
   });
 });
@@ -461,7 +461,7 @@ describe('commands/showConfig : .prettierrc layer (ADD-13)', () => {
       prettierrcPath: '/p/.prettierrc.json',
       now: FIXED_NOW
     });
-    assert.match(report, /^\.prettierrc : \/p\/\.prettierrc\.json$/m);
+    assert.match(report, /^\.prettierrc: \/p\/\.prettierrc\.json$/m);
   });
 
   it('header shows "(none found)" when no Prettier config contributed', () => {
@@ -472,7 +472,7 @@ describe('commands/showConfig : .prettierrc layer (ADD-13)', () => {
       warnings: [],
       now: FIXED_NOW
     });
-    assert.match(report, /^\.prettierrc : \(none found\)$/m);
+    assert.match(report, /^\.prettierrc: \(none found\)$/m);
   });
 
   it('attributes values resolved from the rc layer to the ".prettierrc" source', () => {

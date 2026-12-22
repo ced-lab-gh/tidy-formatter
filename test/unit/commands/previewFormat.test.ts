@@ -85,7 +85,7 @@ describe('commands/previewFormat : user-facing strings are English', () => {
     );
     assert.equal(
       refusal?.message,
-      `Tidy: ${GUARD_REJECTED_REASON} : AST structure changed after formatting`
+      `Tidy: ${GUARD_REJECTED_REASON} (AST structure changed after formatting)`
     );
   });
 });
