@@ -36,7 +36,7 @@ const CSS_OR_JSON_TOKEN =
   /"(?:\\[\s\S]|[^"\\\r\n])*"|'(?:\\[\s\S]|[^'\\\r\n])*'|\/\*[\s\S]*?\*\/|url\([^"'()\r\n]*\)/gi;
 /** The same, for the languages that also have `//` comments. */
 const TOKEN_WITH_LINE_COMMENT = new RegExp(`${CSS_OR_JSON_TOKEN.source}|//[^\\r\\n]*`, 'gi');
-const LINE_COMMENT_LANGS: ReadonlySet<LangId> = new Set<LangId>(['scss', 'less', 'jsonc']);
+const LINE_COMMENT_LANGS: ReadonlySet<LangId> = new Set<LangId>(['scss', 'less', 'json', 'jsonc']);
 
 const JS_FAMILY: ReadonlySet<LangId> = new Set<LangId>([
   'javascript',

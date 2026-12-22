@@ -571,12 +571,14 @@ function withBodies(
 
 /**
  * The printer puts a masked <script>/<style> body on lines of its own. Those
- * bytes are dropped: the body brings its own edges back.
+ * bytes are dropped: the body brings its own edges back. A selection can end
+ * inside the body, with no closing tag after it.
  */
 function glueBodies(output: string, bodies: ReadonlySet<number>): string {
   return output.replace(
-    />[ \t\r\n]*(tidytplisland(\d+)endisland)[ \t\r\n]*<\//g,
-    (match, token: string, index: string) => (bodies.has(Number(index)) ? `>${token}</` : match)
+    />[ \t\r\n]*(tidytplisland(\d+)endisland)[ \t\r\n]*(<\/|$)/g,
+    (match, token: string, index: string, close: string) =>
+      bodies.has(Number(index)) ? `>${token}${close}` : match
   );
 }
 

@@ -165,7 +165,7 @@ function reattach(
     if (found.length !== 1 || before.filter((l) => l.governed === site.governed).length !== 1) {
       return undefined;
     }
-    inserts.push({ at: found[0].end, text: ` ${req.code.slice(site.start, site.end)}` });
+    inserts.push({ at: found[0].end, text: ` ${req.code.slice(site.start, site.end).trimEnd()}` });
   }
   // From the last one, so the earlier offsets stay valid.
   return inserts

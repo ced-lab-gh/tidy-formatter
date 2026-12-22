@@ -14,6 +14,10 @@ describe('pipeline/baseIndent: comments of a stylesheet', () => {
     assert.equal(reindent('css', 'a: // /* u\nv */', '  '), 'a: // /* u\nv */');
   });
 
+  it('reads // as a comment in JSON, which the printer accepts', () => {
+    assert.equal(reindent('json', '// see /* here\n"a": "**/*.ts",\n"b": 1', '  '), '// see /* here\n  "a": "**/*.ts",\n  "b": 1');
+  });
+
   it('reads // as a comment in SCSS', () => {
     assert.equal(reindent('scss', '// /*\na: 1 */', '  '), '// /*\n  a: 1 */');
   });

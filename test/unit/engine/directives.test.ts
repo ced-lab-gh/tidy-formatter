@@ -141,13 +141,14 @@ describe('engine/directives: eslint-disable-line at the end of an opening line',
     ['class', 'typescriptreact', 'class A extends Component { // eslint-disable-line react/prefer-stateless-function\n  render(){return <div/>}\n}\n'],
     ['hook', 'javascriptreact', 'useEffect(() => { // eslint-disable-line\n  doIt( );\n}, []);\n'],
     ['interface', 'typescript', 'interface A { // eslint-disable-line\n  b:string\n}\n'],
+    ['blanks after it', 'typescript', 'interface A { // eslint-disable-line   \n  b:string\n}\n'],
     ['function, CRLF', 'typescript', 'function f(a: any) { // eslint-disable-line\r\n  return a\r\n}\r\n'],
     ['with a moved next-line one', 'typescript', `// @ts-ignore\nfoo(${LONG}, ${LONG}, ${LONG});\nfunction f() { // eslint-disable-line\n  g( )\n}\n`]
   ];
   for (const [name, lang, code] of cases) {
     it(name, async () => {
       const out = await preserved(lang, code);
-      assert.match(out, /\{ \/\/ eslint-disable-line[^\r\n]*\r?\n/);
+      assert.match(out, /\{ \/\/ eslint-disable-line([^\r\n]*\S)?\r?\n/);
     });
   }
 

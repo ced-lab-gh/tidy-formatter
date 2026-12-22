@@ -35,6 +35,13 @@ describe('engine : import attributes stay on the line of their module', () => {
     assert.deepEqual(guard.check('javascript', code, `${out}\n`), { equivalent: true });
   });
 
+  it('still joins another import of the same file', async () => {
+    const code = 'const s = `import a from "x"\nwith { type: "json" }`;\nimport b from "y" with { type: "json" };';
+    const out = await format(code);
+    assert.equal(out, code);
+    assert.deepEqual(guard.check('javascript', code, out), { equivalent: true });
+  });
+
   it('leaves a `with` statement alone', async () => {
     assert.match(await format('a = from\nwith(b){c()}'), /\nwith\s?\(b\) \{/);
   });

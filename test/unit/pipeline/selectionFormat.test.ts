@@ -174,6 +174,29 @@ describe('pipeline/formatDocument : computeFormat on a selection', () => {
         'function f() {\n    /*\n       old( 2 );\n    */\n    foo(1);\n}\n'
       ));
 
+    // The block is indented by a width that is not a multiple of tabSize.
+    for (const [width, tabSize] of [[2, 4], [3, 2], [6, 4], [1, 2]]) {
+      const pad = ' '.repeat(width);
+      const block = (call: string): string =>
+        `function f() {\n${pad}/*\n${pad}  old( 2 );\n${pad}*/\n${pad}${call}\n}\n`;
+      for (const from of [`${pad}/*`, '/*']) {
+        it(`JavaScript: ${width} spaces with tabSize ${tabSize}, from ${JSON.stringify(from)}`, () =>
+          expectSelection('javascript', block('foo( 1 );'), from, 'foo( 1 );', block('foo(1);'), {
+            tabSize,
+            insertSpaces: true
+          }));
+      }
+    }
+
+    it('HTML: a selection ending inside a kept script body adds no line', async () => {
+      const doc = '<div>\n<p>a</p>\n<script><!--\nf( )\n//-->\n</script>\n</div>\n';
+      const start = doc.indexOf('<p>');
+      const first = await run('html', doc, start, doc.indexOf('f(') + 2);
+      const second = await run('html', first.text, start, first.end);
+      assert.equal(second.text, first.text);
+      assert.ok(first.text.includes('<script><!--\nf( )\n//-->\n</script>'), first.text);
+    });
+
     it('JavaScript: a comment after code on the line, selected from its blank', () =>
       expectSelection(
         'javascript',

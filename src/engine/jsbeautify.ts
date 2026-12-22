@@ -464,8 +464,15 @@ const BROKEN_IMPORT_ATTRIBUTES =
   /(\b(?:from|import)[ \t]*(?:"[^"\r\n]*"|'[^'\r\n]*'))\r?\n[ \t]*(with|assert) \{((?:\s*(?:[\w$]+|"[^"\r\n]*"|'[^'\r\n]*')\s*:\s*(?:"[^"\r\n]*"|'[^'\r\n]*')\s*,?)+)\s*\}/g;
 const IMPORT_ATTRIBUTE = /([\w$]+|"[^"]*"|'[^']*')\s*:\s*("[^"]*"|'[^']*')/g;
 
-function joinImportAttributes(code: string): string {
-  return code.replace(BROKEN_IMPORT_ATTRIBUTES, (_match, head: string, word: string, body: string) => {
+const withoutSpaces = (text: string): string => text.replace(/\s+/g, '');
+
+/** Those already broken in the source (a template literal can hold one) are not ours to join. */
+function joinImportAttributes(code: string, source: string): string {
+  const kept = new Set((source.match(BROKEN_IMPORT_ATTRIBUTES) ?? []).map(withoutSpaces));
+  return code.replace(BROKEN_IMPORT_ATTRIBUTES, (match, head: string, word: string, body: string) => {
+    if (kept.has(withoutSpaces(match))) {
+      return match;
+    }
     const pairs = [...body.matchAll(IMPORT_ATTRIBUTE)].map((pair) => `${pair[1]}: ${pair[2]}`);
     return `${head} ${word} { ${pairs.join(', ')} }`;
   });
@@ -502,10 +509,7 @@ function runBeautifier(
       // sees the lines it can join: take that run now.
       const settled =
         first !== source && /[ \t][?:]\r?\n/.test(first) ? jsBeautify(first, options) : first;
-      // Already written that way (a template literal can hold it): not ours to join.
-      return source.search(BROKEN_IMPORT_ATTRIBUTES) === -1
-        ? joinImportAttributes(settled)
-        : settled;
+      return joinImportAttributes(settled, source);
     }
     case 'json':
       // Fast, comment-preserving JSON/JSONC path (jsonc-parser). Idempotent in a
@@ -571,7 +575,7 @@ export class JsBeautifyEngine implements Engine {
       indentWidth(req.baseIndent ?? '', req.options.tabSize) / req.options.tabSize
     );
     const beautify = (source: string): string =>
-      runBeautifier(family, source, req.options, req.range ? level : 0);
+      runBeautifier(family, source, req.options, req.range && family !== 'js' ? level : 0);
 
     // Whole-document path: beautify everything, then post-process.
     if (!req.range) {
@@ -619,12 +623,10 @@ export class JsBeautifyEngine implements Engine {
       return req.code;
     }
 
-    // Started mid-line, a multi-line comment has lost the indentation its other
-    // lines are read against: give it back, or they move right at every format.
-    const source =
-      family === 'js' && req.startsMidLine
-        ? (req.baseIndent ?? '') + selected.replace(/^[ \t]+/, '')
-        : selected;
+    // The JavaScript printer reads its base from the first line, and a multi-line
+    // comment is read against it: hand it the block's own indentation, whatever
+    // its width, or the comment moves right at every format.
+    const source = family === 'js' ? (req.baseIndent ?? '') + edges.core : selected;
     const beautifiedSelection = beautify(source);
 
     // Apply only whitespace-level post-processing (trim + EOL) to the selection;
