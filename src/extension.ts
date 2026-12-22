@@ -62,6 +62,10 @@ import {
   WHO_FORMATS_COMMAND_ID,
   whoFormats
 } from './commands/whoFormats';
+import {
+  CREATE_PROJECT_CONFIG_COMMAND_ID,
+  createProjectConfig
+} from './commands/createProjectConfig';
 import { createTidyStatusBar } from './diagnostics/statusBarHost';
 import { getTidyOutputChannel } from './diagnostics/outputChannel';
 import { sanitizeDetail } from './diagnostics/lastFormat';
@@ -194,6 +198,12 @@ export function activate(context: vscode.ExtensionContext): void {
   // Extensions view. Registering it does nothing on its own.
   context.subscriptions.push(
     vscode.commands.registerCommand(WHO_FORMATS_COMMAND_ID, whoFormats)
+  );
+
+  // Create Project Config: previews a .soukformatrc and writes it only after a
+  // modal confirmation. Registering it does nothing on its own.
+  context.subscriptions.push(
+    vscode.commands.registerCommand(CREATE_PROJECT_CONFIG_COMMAND_ID, createProjectConfig)
   );
 
   // Status bar (ADD-05, v0.3.0): a single, purely OBSERVATIONAL StatusBarItem.
