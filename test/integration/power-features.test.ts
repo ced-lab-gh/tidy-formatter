@@ -42,6 +42,7 @@ import {
   clearTouchedConfig,
   flushEventLoop,
   openFixture,
+  removeFixtureDir,
   runFormatDocument,
   workspaceRoot
 } from './helpers';
@@ -74,10 +75,7 @@ describe('Tidy power features (Axe 4) : ignore-file / head-marker / region / pre
   after(async () => {
     await restoreDefaultFormatter();
     // Remove the throwaway fixture tree so it never leaks between runs.
-    fs.rmSync(path.join(workspaceRoot(), FIXTURE_DIR), {
-      recursive: true,
-      force: true
-    });
+    removeFixtureDir(FIXTURE_DIR);
   });
 
   afterEach(async () => {
