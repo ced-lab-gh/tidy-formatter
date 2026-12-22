@@ -11,6 +11,7 @@
 // exactly the coupling the product promise needs.
 import assert from 'node:assert/strict';
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -70,9 +71,13 @@ import {
   mapPrettierConfig,
   type PrettierrcWarning
 } from '../../../src/config/prettierrc';
+import { docPages, readPublicDocs } from './publicDocs';
 
 const REPO_ROOT = path.resolve(__dirname, '../../..');
-const README = readFileSync(path.join(REPO_ROOT, 'README.md'), 'utf8');
+/** The listing alone: order, images, size and title are claims about this page. */
+const FICHE = readFileSync(path.join(REPO_ROOT, 'README.md'), 'utf8');
+/** README.md plus docs/*.md: every other claim may live on any of these pages. */
+const README = readPublicDocs();
 
 function readSource(relativePath: string): string {
   return readFileSync(path.join(REPO_ROOT, relativePath), 'utf8');
@@ -102,8 +107,76 @@ describe('README : house style', () => {
     // real character, so it must not contain one itself.
     assert.ok(
       !README.includes(String.fromCharCode(0x2014)),
-      'README.md must not contain the em dash character'
+      'README.md and docs/ must not contain the em dash character'
     );
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+/* The listing and its pages                                                   */
+/* -------------------------------------------------------------------------- */
+
+describe('README : the listing is short, ordered and links to its pages', () => {
+  const lines = FICHE.split(/\r?\n/);
+
+  it('stays within one screenful of reading: 350 lines and 4 000 words', () => {
+    assert.ok(lines.length <= 350, `${lines.length} lines`);
+    assert.ok(FICHE.split(/\s+/).filter(Boolean).length < 4000);
+  });
+
+  it('tells how to install and format before line 40, then keeps its order', () => {
+    const headings = lines.filter((line) => line.startsWith('## '));
+    assert.deepEqual(headings, [
+      '## Quick start',
+      '## Before and after',
+      '## Supported languages',
+      '## Safety',
+      "## What's new in 1.1",
+      '## Key settings',
+      '## Commands',
+      '## Ignore & coexistence',
+      '## FAQ',
+      '## Coming from JS-CSS-HTML Formatter?',
+      '## Feedback and contributing',
+      '## License'
+    ]);
+    const format = lines.findIndex((line) => line.includes('Shift+Alt+F'));
+    assert.ok(format >= 0 && format < 39, 'Format Document must be above line 40');
+    assert.ok(lines[2].includes('Vue'), 'the bold line names Vue');
+  });
+
+  it('every relative link and image of the listing and its pages resolves', () => {
+    for (const page of ['README.md', ...docPages()]) {
+      const text = readFileSync(path.join(REPO_ROOT, page), 'utf8');
+      for (const [, target] of text.matchAll(/\]\(((?!https?:|#)[^)]+)\)/g)) {
+        const resolved = path.join(REPO_ROOT, path.dirname(page), target.split('#')[0]);
+        assert.ok(existsSync(resolved), `${page} links to missing ${target}`);
+      }
+    }
+  });
+
+  it('the pages are linked from the listing or from another page, and not packaged', () => {
+    for (const page of docPages()) {
+      const name = page.slice('docs/'.length);
+      assert.ok(README.includes(`](${page}`) || README.includes(`](${name}`), `${page} is orphaned`);
+    }
+    assert.ok(/^docs\/\*\*\r?$/m.test(readSource('.vscodeignore')));
+  });
+});
+
+describe('docs/settings.md : every manifest setting is listed with its default', () => {
+  it('has one row per setting', () => {
+    const page = readSource('docs/settings.md');
+    const rows = page.split(/\r?\n/).filter((line) => line.startsWith('| `tidy.'));
+    const props = manifestProperties();
+    for (const [key, value] of Object.entries(props)) {
+      const shown = JSON.stringify(value.default).replace(/^"|"$/g, '');
+      assert.ok(
+        rows.some((row) => row.startsWith(`| \`${key}\` | \`${shown}\` |`)),
+        `docs/settings.md must list ${key} with default ${shown}`
+      );
+    }
+    assert.equal(rows.length, Object.keys(props).length, 'no row for a setting that is gone');
   });
 });
 
@@ -371,15 +444,15 @@ describe('README : the .prettierrc layer is described exactly', () => {
     assert.ok(/found in Prettier's own search order/.test(README));
   });
 
-  it('the twelve keys the README lists are exactly the twelve the mapper honours', () => {
-    const listed = /Only twelve AST-safe stylistic keys are read \(([^)]+)\)/.exec(
+  it('the fourteen keys the README lists are exactly the fourteen the mapper honours', () => {
+    const listed = /Only fourteen AST-safe stylistic keys are read \(([^)]+)\)/.exec(
       README
     );
     assert.ok(listed, 'the README must list the honoured keys');
     const readmeKeys = [...listed[1].matchAll(/`([A-Za-z]+)`/g)]
       .map((m) => m[1])
       .sort();
-    assert.equal(readmeKeys.length, 12, 'the README says twelve');
+    assert.equal(readmeKeys.length, 14, 'the README says fourteen');
 
     const sample: Record<string, unknown> = {
       printWidth: 100,
@@ -393,7 +466,9 @@ describe('README : the .prettierrc layer is described exactly', () => {
       bracketSameLine: true,
       arrowParens: 'avoid',
       singleAttributePerLine: true,
-      objectWrap: 'collapse'
+      objectWrap: 'collapse',
+      experimentalTernaries: true,
+      experimentalOperatorPosition: 'start'
     };
     assert.deepEqual(
       Object.keys(sample).sort(),
@@ -412,8 +487,8 @@ describe('README : the .prettierrc layer is described exactly', () => {
     assert.deepEqual(warnings, [], 'every listed key must be honoured');
     assert.equal(
       Object.keys(values).length,
-      12,
-      'twelve keys in, twelve resolved values out'
+      14,
+      'fourteen keys in, fourteen resolved values out'
     );
   });
 
@@ -503,19 +578,19 @@ describe('README : the option-surface claim is a count, not a boast', () => {
     // tidy.vue.formatScript is a switch, not a style setting: not counted.
     const style = OPTION_CATALOG.filter((e) => e.settingKey !== 'tidy.vue.formatScript');
     const beautify = style.filter((e) => e.engine !== 'prettier');
-    assert.equal(beautify.length, 25, 'README says 25 js-beautify options');
-    assert.equal(prettier.length, 10, 'README says 10 Prettier options');
-    assert.equal(style.length, 35, 'README says 35 style settings');
-    assert.ok(/\*\*25\*\* js-beautify options/.test(README));
-    assert.ok(/\*\*10\*\* AST-safe Prettier stylistic options/.test(README));
-    assert.ok(/35 style settings in all/.test(README));
+    assert.equal(beautify.length, 32, 'README says 32 js-beautify options');
+    assert.equal(prettier.length, 12, 'README says 12 Prettier options');
+    assert.equal(style.length, 44, 'README says 44 style settings');
+    assert.ok(/\*\*32\*\* js-beautify options/.test(README));
+    assert.ok(/\*\*12\*\* AST-safe Prettier stylistic options/.test(README));
+    assert.ok(/44 style settings in all/.test(README));
     assert.ok(
-      README.includes('from `tidy.indent` through `tidy.prettier.objectWrap`'),
+      README.includes('from `tidy.indent` through `tidy.prettier.experimentalOperatorPosition`'),
       'the language-overridable range must end at the last catalogue entry'
     );
     assert.equal(
       OPTION_CATALOG[OPTION_CATALOG.length - 1].settingKey,
-      'tidy.prettier.objectWrap',
+      'tidy.prettier.experimentalOperatorPosition',
       'the README range names the last catalogue entry'
     );
   });
@@ -528,11 +603,7 @@ describe('README : the option-surface claim is a count, not a boast', () => {
     const exposed = new Set(OPTION_CATALOG.map((e) => e.engineKey));
     // Still missing: js-beautify declares them, Tidy does not expose them, and
     // the README says so by name.
-    for (const missing of [
-      'end_with_newline',
-      'wrap_attributes_min_attrs',
-      'templating'
-    ]) {
+    for (const missing of ['end_with_newline', 'templating']) {
       assert.ok(declared.has(missing), `js-beautify must declare ${missing}`);
       assert.ok(!exposed.has(missing), `Tidy must not expose ${missing} yet`);
       assert.ok(
@@ -548,7 +619,9 @@ describe('README : the option-surface claim is a count, not a boast', () => {
       'space_before_conditional',
       'content_unformatted',
       'void_elements',
-      'jslint_happy'
+      'jslint_happy',
+      // Exposed since 1.1.0.
+      'wrap_attributes_min_attrs'
     ]) {
       assert.ok(declared.has(added), `js-beautify must declare ${added}`);
       assert.ok(exposed.has(added), `Tidy must now expose ${added}`);
@@ -605,6 +678,8 @@ describe('README : the per-language override claim names the real exceptions', (
       'tidy.prettier.respectProjectConfig',
       'tidy.soukformatrc',
       'tidy.respectSoukformatignore',
+      'tidy.jsbeautifyrc',
+      'tidy.vue.formatScript',
       'tidy.deferToOtherFormatters',
       'tidy.statusBar.enable'
     ];
@@ -1015,7 +1090,7 @@ describe('README : the before/after images are the committed PNG cards', () => {
   const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
   it('the cards appear in order, HTML first, and each file is a real PNG', () => {
-    const srcs = [...README.matchAll(/!\[[^\]]*\]\((media\/before-after\/[^)]+)\)/g)].map(
+    const srcs = [...FICHE.matchAll(/!\[[^\]]*\]\((media\/before-after\/[^)]+)\)/g)].map(
       (m) => m[1]
     );
     assert.deepEqual(srcs, [
@@ -1497,10 +1572,12 @@ describe('README : the behaviour switches do not all have the same reach', () =>
     'tidy.editorconfig',
     'tidy.prettier.respectProjectConfig',
     'tidy.soukformatrc',
-    'tidy.respectSoukformatignore'
+    'tidy.respectSoukformatignore',
+    'tidy.jsbeautifyrc',
+    'tidy.vue.formatScript'
   ];
 
-  it('four of them are declared resource-scoped in the manifest', () => {
+  it('six of them are declared resource-scoped in the manifest', () => {
     const props = manifestProperties();
     for (const key of RESOURCE_SCOPED) {
       assert.equal(
@@ -1538,7 +1615,7 @@ describe('README : the behaviour switches do not all have the same reach', () =>
           ' and $1'
         ) + ' are declared `resource`-scoped'
       ),
-      'the README must name the four resource-scoped keys together'
+      'the README must name the six resource-scoped keys together'
     );
     assert.ok(
       README_FLAT.includes('are window-scoped: one value for the whole window'),
@@ -1644,7 +1721,7 @@ describe('walkthrough : the pages use the manifest command titles', () => {
         displayName: string;
       }
     ).displayName;
-    const firstLine = README.split(/\r?\n/, 1)[0];
+    const firstLine = FICHE.split(/\r?\n/, 1)[0];
     assert.equal(firstLine, `# ${displayName}`);
   });
 });
@@ -2314,7 +2391,7 @@ describe('README : "in the Command Palette" names the three gated commands', () 
         `${command.command} must use the documented enablement clause`
       );
     }
-    assert.equal(manifestCommands().length, 9, 'the README says nine commands');
+    assert.equal(manifestCommands().length, 10, 'the README says ten commands');
   });
 
   it('the README says so instead of "All Tidy commands are in the Command Palette"', () => {
@@ -2325,7 +2402,7 @@ describe('README : "in the Command Palette" names the three gated commands', () 
       'three of them are gated on the active language'
     );
     assert.ok(
-      README_FLAT.includes('All nine Tidy commands live in the Command Palette')
+      README_FLAT.includes('All ten Tidy commands live in the Command Palette')
     );
     assert.ok(
       README_FLAT.includes(
@@ -2334,8 +2411,8 @@ describe('README : "in the Command Palette" names the three gated commands', () 
     );
     assert.ok(README_FLAT.includes(ENABLEMENT), 'and must quote the real clause');
     assert.ok(
-      README_FLAT.includes('The other six are always listed.'),
-      'nine commands minus the three gated ones'
+      README_FLAT.includes('The other seven are always listed.'),
+      'ten commands minus the three gated ones'
     );
     for (const title of [
       '*Show Effective Configuration*',
@@ -2516,28 +2593,39 @@ describe('README : the incumbent citations are attributed to the right source', 
 describe('CHANGELOG : the 0.3.0 settings count is the count that shipped', () => {
   const CHANGELOG = readFileSync(path.join(REPO_ROOT, 'CHANGELOG.md'), 'utf8');
 
-  /** Settings added to the manifest AFTER the 0.3.0 release commit (d8d4549). */
-  const ADDED_AFTER_030 = [
-    'tidy.prettier.respectProjectConfig',
-    // 0.5.0 (OPTIONS-6): the six options js-beautify and Prettier already had.
+  /** 0.5.0 (OPTIONS-6): the six options js-beautify and Prettier already had. */
+  const ADDED_IN_050 = [
     'tidy.space_before_conditional',
     'tidy.jslint_happy',
     'tidy.content_unformatted',
     'tidy.void_elements',
     'tidy.prettier.singleAttributePerLine',
-    'tidy.prettier.objectWrap',
+    'tidy.prettier.objectWrap'
+  ];
+  const ADDED_IN_110 = [
+    'tidy.inline_elements',
+    'tidy.jsbeautifyrc',
+    'tidy.vue.formatScript',
+    'tidy.css.brace_style',
+    'tidy.unindent_chained_methods',
+    'tidy.wrap_attributes_min_attrs',
+    'tidy.indent_head_inner_html',
+    'tidy.indent_body_inner_html',
+    'tidy.extra_liners',
+    'tidy.prettier.experimentalTernaries',
+    'tidy.prettier.experimentalOperatorPosition'
+  ];
+  /** Settings added to the manifest AFTER the 0.3.0 release commit (d8d4549). */
+  const ADDED_AFTER_030 = [
+    'tidy.prettier.respectProjectConfig',
+    ...ADDED_IN_050,
     // 1.0.0 (ADD-15): the per-language switch for Vue single-file components.
     'tidy.vue.enable',
-    // 1.1.0: the additive inline list of the HTML printer.
-    'tidy.inline_elements',
-    // 1.1.0: the native .jsbeautifyrc layer.
-    'tidy.jsbeautifyrc',
-    // 1.1.0: script blocks of .vue files.
-    'tidy.vue.formatScript'
+    ...ADDED_IN_110
   ];
 
-  it('the manifest declares 55 settings today', () => {
-    assert.equal(Object.keys(manifestProperties()).length, 55);
+  it('the manifest declares 65 settings today', () => {
+    assert.equal(Object.keys(manifestProperties()).length, 65);
   });
 
   it('today minus what landed after 0.3.0 is the 46 the entry now states', () => {
@@ -2580,12 +2668,27 @@ describe('CHANGELOG : the 0.3.0 settings count is the count that shipped', () =>
     }
   });
 
+  it('the 1.1.0 entry names its new settings and its new command', () => {
+    const entry = CHANGELOG.slice(
+      CHANGELOG.indexOf('## [1.1.0] - 2026-12-22'),
+      CHANGELOG.indexOf('## [1.0.0]')
+    );
+    for (const key of ADDED_IN_110) {
+      assert.ok(entry.includes('`' + key + '`'), `1.1.0 must name ${key}`);
+    }
+    assert.ok(entry.includes('Create Project Config'));
+    let last = -1;
+    for (const heading of ['### Added', '### Changed', '### Fixed', '### Known limitations']) {
+      const at = entry.indexOf(heading);
+      assert.ok(at > last, `${heading} must follow the previous section`);
+      last = at;
+    }
+  });
+
   it('the 0.5.0 entry names the six new settings and the new command', () => {
     const start = CHANGELOG.indexOf('## [0.5.0]');
     const entry = CHANGELOG.slice(start, CHANGELOG.indexOf('## [0.4.3]'));
-    // The last two keys shipped in 1.0.0 and 1.1.0, not 0.5.0.,
-    // The two Vue keys shipped after 0.5.0.
-    for (const key of ADDED_AFTER_030.slice(1, -2)) {
+    for (const key of ADDED_IN_050) {
       assert.ok(entry.includes('`' + key + '`'), `0.5.0 must name ${key}`);
     }
     const entry100 = CHANGELOG.slice(

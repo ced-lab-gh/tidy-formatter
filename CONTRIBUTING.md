@@ -45,9 +45,13 @@ These rules are not style preferences. Changes that break them are not accepted.
 - **No save hooks.** Tidy formats when the user asks it to. It does not write files on save by itself.
 - **No telemetry and no network calls.**
 - **No setting is written without a summary the user has confirmed.**
-- **The README is tested.** The sentences in the README are checked by `test/unit/docs`. If you change behaviour, update the README and the test together.
+- **The documentation is tested.** `README.md` and `docs/*.md` are checked by `test/unit/docs`. If you change behaviour, update the page and the test together.
 - **Public text is in English**, without em dashes.
 - **Keep the diff small.** Do not reformat unrelated code.
+
+## README images
+
+The before/after images in `media/before-after/` are committed PNG files, because the Marketplace does not render SVG reliably. Regenerate them with `node scripts/build-visuals.mjs` once `samples/out/` matches the real engine output.
 
 ## Commits
 

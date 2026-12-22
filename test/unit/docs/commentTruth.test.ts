@@ -22,6 +22,7 @@ import {
   UNHONOURED_IGNORE_PRETTIER_PATH,
   buildMaskPlan
 } from '../../../src/engine/maskPlan';
+import { readPublicDocs } from './publicDocs';
 
 const REPO_ROOT = path.resolve(__dirname, '../../..');
 
@@ -91,7 +92,7 @@ describe('comments : the sanitized reason is bounded, NOT source-free', () => {
   });
 
   it('the README is the disclosure the three comments now agree with', () => {
-    const readmeFlat = readRepoFile('README.md').replace(/\s+/g, ' ');
+    const readmeFlat = readPublicDocs().replace(/\s+/g, ' ');
     assert.ok(
       readmeFlat.includes(
         'that one short line can quote a few characters of the construct that failed'
