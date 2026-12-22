@@ -70,7 +70,8 @@ const MESSAGES: Readonly<Record<string, readonly string[]>> = {
   ],
   'src/migration/runMigration.ts': [
     `Tidy stopped the migration ({}). Settings you confirmed before the error may already be saved. Check settings.json, then run ${MIGRATE} again.`,
-    `Tidy could not import your settings ({}). Check that settings.json is valid and writable, then run ${MIGRATE} again.`
+    `Tidy could not import your settings ({}). Check that settings.json is valid and writable, then run ${MIGRATE} again.`,
+    'Tidy found JS-CSS-HTML Formatter installed. Do you want to import its settings?'
   ],
   'src/types.ts': [UNSUPPORTED],
   'src/commands/formatOnSaveOptIn.ts': [

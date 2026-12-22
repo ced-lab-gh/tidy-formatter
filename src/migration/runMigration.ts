@@ -251,8 +251,7 @@ export async function showMigrationNotification(
   await markPrompted();
 
   const choice = await vscode.window.showInformationMessage(
-    'JS-CSS-HTML Formatter is installed. Tidy is a safer, maintained ' +
-      'replacement : migrate your settings and switch over?',
+    'Tidy found JS-CSS-HTML Formatter installed. Do you want to import its settings?',
     runNow,
     dontAsk
   );
