@@ -86,7 +86,9 @@ function unwrapLines(output: string): string | undefined {
       return undefined;
     }
     const indent = /^[ \t]*/.exec(lines[i])![0];
-    result.push(indent + lines[i + 1].replace(/^[ \t]+/, ''));
+    const line = indent + lines[i + 1].replace(/^[ \t]+/, '');
+    // The closing marker ends the text: so does the line, without a break.
+    result.push(lines[i + 2].endsWith('\n') ? line : line.replace(/\r?\n$/, ''));
     i += 2;
   }
   const text = result.join('');

@@ -790,6 +790,11 @@ export function directiveSignature(sites: readonly LineDirective[]): string {
   return JSON.stringify(sites.map((site) => [site.text, site.governed]));
 }
 
+const DIRECTIVE_MOVED_REASON =
+  'a @ts-expect-error, @ts-ignore or eslint-disable comment would govern different code after formatting';
+const DIRECTIVE_UNVERIFIED_REASON =
+  'could not verify the line a @ts-expect-error, @ts-ignore or eslint-disable comment governs';
+
 /**
  * The line directives of a JS-family source for the engine side
  * (engine/directives.ts), or null when it does not parse or cannot be read.
@@ -860,6 +865,15 @@ export function astEqualJs(input: string, output: string, lang?: LangId): GuardV
   // comment texts: tolerant to reindentation and movement, strict on removal.
   if (JSON.stringify(inputParsed.comments) !== JSON.stringify(outputParsed.comments)) {
     return rejected('comments were lost or altered by formatting');
+  }
+
+  // B3: a directive that survives must still govern the same line, which the
+  // comment texts above cannot see. Stricter only: one more reason to refuse.
+  if (inputParsed.directives === null || outputParsed.directives === null) {
+    return rejected(DIRECTIVE_UNVERIFIED_REASON);
+  }
+  if (directiveSignature(inputParsed.directives) !== directiveSignature(outputParsed.directives)) {
+    return rejected(DIRECTIVE_MOVED_REASON);
   }
 
   // ASTs match : now defend against the whitespace-insignificant JSX corruption
@@ -1458,7 +1472,13 @@ function canonicalizeEmbeddedCode(
       // `<` glued, are valid JSX with the same AST, and stay accepted. A failure
       // to fingerprint lands in the catch below (verbatim), which is stricter.
       const boundaries = jsxBoundaryFingerprint(parsed.program, body);
-      return `js:${JSON.stringify(canonicalizeAst(parsed.program))}|c:${JSON.stringify(parsed.comments)}|jsx:${boundaries}`;
+      // B3: and a line directive's governed line, as one more LAST field. When it
+      // cannot be read the body must be byte-identical, the strict side.
+      if (parsed.directives === null) {
+        return `verbatim:${raw}`;
+      }
+      const directives = directiveSignature(parsed.directives);
+      return `js:${JSON.stringify(canonicalizeAst(parsed.program))}|c:${JSON.stringify(parsed.comments)}|jsx:${boundaries}|d:${directives}`;
     } catch (error: unknown) {
       rethrowIfChunkLoadFailure(error);
       return `verbatim:${raw}`;

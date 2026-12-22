@@ -63,6 +63,11 @@ describe('engine/directives: js-beautify path and HTML scripts', () => {
     assert.ok(out.includes('  // eslint-disable-next-line\n  const a={x:1,  y:2}\n  g()'), out);
   });
 
+  it('adds no final newline when the governed line ends the file', async () => {
+    const out = await preserved('javascript', 'g( );\n// eslint-disable-next-line\nconst a={x:1}');
+    assert.ok(out.endsWith('const a={x:1}'), JSON.stringify(out));
+  });
+
   it('keeps a governed line of a <script> in HTML', async () => {
     const input = '<div><script>\nfunction f(){\n// eslint-disable-next-line\nconst a={x:1,  y:2}\ng()}\n</script></div>\n';
     const out = await format('html', input);
@@ -94,5 +99,31 @@ describe('engine/directives: reading', () => {
     assert.notEqual(sig("// @ts-ignore\nfoo(\n'a', b);\n"), sig(code));
     assert.notEqual(sig("// @ts-ignore\n\nfoo('a',\nb);\n"), sig(code));
     assert.notEqual(sig("foo('a', b);\n// @ts-ignore\n"), sig(code));
+  });
+});
+
+describe('engine/directives: what cannot be kept is refused by the guard', () => {
+  const refused: Array<[string, string]> = [
+    ['argument followed by another', `foo(${LONG}, ${LONG},\n  // @ts-ignore\n  c, ${LONG});\n`],
+    ['chain link', `x.${LONG}()\n  // @ts-ignore\n  .b(${LONG}).c(${LONG});\n`],
+    ['binary operand', `const v = ${LONG} &&\n  // @ts-ignore\n  b && ${LONG} && ${LONG};\n`],
+    ['ternary', `const v = ${LONG}\n  // @ts-ignore\n  ? ${LONG} : ${LONG};\n`]
+  ];
+  for (const [name, code] of refused) {
+    it(name, async () => {
+      const verdict = guard.check('typescript', code, await format('typescript', code));
+      assert.equal(verdict.equivalent, false);
+      assert.match(verdict.reason!, /would govern different code/);
+    });
+  }
+
+  it('refuses a split or separated directive line, in a file, a page and a Vue script', () => {
+    const code = '// eslint-disable-next-line\nfoo(a, b);\n';
+    const moved = '// eslint-disable-next-line\nfoo(a,\n  b);\n';
+    assert.equal(guard.check('javascript', code, moved).equivalent, false);
+    const page = (js: string): string => `<script>\n${js}</script>\n`;
+    assert.equal(guard.check('html', page(code), page(moved)).equivalent, false);
+    assert.equal(guard.check('vue', page(code), page(moved)).equivalent, false);
+    assert.equal(guard.check('html', page(code), page(`  ${code}`)).equivalent, true);
   });
 });
