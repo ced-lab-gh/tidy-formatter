@@ -8,6 +8,12 @@ import { Range, workspace } from 'vscode';
 import type { FormatOutcome, LangId, ResolvedOptions } from '../types';
 import { SUPPORTED_LANG_IDS } from '../types';
 import { readResolvedOptions, readSizeLimit } from '../config/vscodeConfig';
+import {
+  findTemplateSpans,
+  isTemplateDocument,
+  templateRefusal,
+  TEMPLATE_SETTING
+} from '../config/templateGate';
 import { describeSizeLimit, type EffectiveSizeLimit } from '../config/sizeLimit';
 import { scanMarkers } from '../ignore/markers';
 import { cutsThroughMarkup } from '../engine/sliceEdges';
@@ -62,6 +68,9 @@ export const IGNORE_OUTSIDE_SELECTION_REASON =
  */
 export const IGNORE_UNCHECKED_NOTICE =
   'a prettier-ignore comment in this file could not be checked, so the selection was formatted as before';
+
+/** Prefix of every refusal of the template entry conditions (templateGate). */
+export const TEMPLATE_REFUSED_PREFIX = 'template left as is: ';
 
 /** Above this size a format takes long enough to be announced first. */
 export const LONG_FORMAT_BYTES = 256 * 1024;
@@ -144,6 +153,8 @@ function statusFromReason(reason: string): FormatStatus {
   // Same family as the tag split: a refusal the provider decided itself, so no
   // guard verdict is being reported. No new FormatStatus either.
   if (reason.startsWith(IGNORE_OUTSIDE_SELECTION_REASON)) return 'engine-error';
+  // Refused before any engine ran, like the tag split.
+  if (reason.startsWith(TEMPLATE_REFUSED_PREFIX)) return 'engine-error';
   if (reason.startsWith('engine error')) return 'engine-error';
   if (reason.startsWith('guard error')) return 'engine-error';
   if (reason.startsWith('ignore-region restore failed')) return 'restore-failed';
@@ -210,7 +221,7 @@ function checkPrettierIgnoreExposure(
 
 /** Turn a pipeline outcome into the answer computeFormat gives. */
 function toComputed(
-  languageId: LangId,
+  languageId: string,
   scope: FormatScope,
   startOffset: number,
   endOffset: number,
@@ -335,13 +346,23 @@ async function computeSpan(
     ...extra
   });
 
-  const languageId = toSupportedLangId(document.languageId);
+  // A template runs through the html chain but keeps its own name in every
+  // message. Opt-in, and whole documents only.
+  const template = isTemplateDocument(document.languageId, document.uri.path);
+  if (
+    template &&
+    (range !== undefined ||
+      !workspace.getConfiguration('tidy', document.uri).get<boolean>(TEMPLATE_SETTING, false))
+  ) {
+    return stop('unsupported');
+  }
+  const languageId = template ? 'html' : toSupportedLangId(document.languageId);
   if (!languageId) {
     return stop('unsupported');
   }
 
   // Respect per-language opt-out: if disabled, behave as if not registered.
-  if (!isLanguageEnabled(document, languageId)) {
+  if (!template && !isLanguageEnabled(document, languageId)) {
     return stop('disabled');
   }
 
@@ -404,6 +425,15 @@ async function computeSpan(
     return stop('ignored-file', {
       detail: options.failClosed,
       configFailClosed: true
+    });
+  }
+
+  // Entry conditions of a template, before any mask or engine work.
+  const refusal = template ? templateRefusal(fullText, document.uri.path) : undefined;
+  if (refusal !== undefined) {
+    return stop('engine-error', {
+      engineId: reportedEngineIdForLanguage(languageId),
+      detail: refusal
     });
   }
 
@@ -471,7 +501,8 @@ async function computeSpan(
   const plan = buildMaskPlan(languageId, input, scope, {
     markerScan,
     inputOffset: startOffset,
-    documentText: fullText
+    documentText: fullText,
+    findIslands: template ? findTemplateSpans : undefined
   });
 
   // A tidy-ignore marker the active path cannot apply is reported, never passed
@@ -484,7 +515,7 @@ async function computeSpan(
     outcome: FormatOutcome,
     notices: readonly string[]
   ): ComputedFormat =>
-    toComputed(languageId, scope, startOffset, endOffset, outcome, notices);
+    toComputed(document.languageId, scope, startOffset, endOffset, outcome, notices);
 
   if (plan.abortReason !== undefined) {
     const declined: FormatOutcome = {

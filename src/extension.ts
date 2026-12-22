@@ -16,6 +16,7 @@ import {
   TidyDocumentFormattingProvider,
   TidyRangeFormattingProvider
 } from './providers/formattingProvider';
+import { registerTemplateFormatting } from './providers/templateRegistration';
 import {
   SHOW_CONFIG_COMMAND_ID,
   showEffectiveConfiguration
@@ -140,6 +141,9 @@ export function activate(context: vscode.ExtensionContext): void {
       );
     }
   }
+
+  // HTML templates: registered only while tidy.templates.enable is on.
+  context.subscriptions.push(registerTemplateFormatting(documentProvider));
 
   context.subscriptions.push(
     vscode.commands.registerCommand(
