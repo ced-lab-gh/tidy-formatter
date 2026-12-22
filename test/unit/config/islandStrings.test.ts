@@ -1,6 +1,8 @@
 // A `}}` or `%}` written inside a string does not close a template island.
 import assert from 'node:assert/strict';
+import { timingBudget } from '../../helpers/timing';
 import { findHtmlTemplateIslandSpans } from '../../../src/config/templates';
+import { scanTemplate } from '../../../src/config/templateGate';
 
 const islands = (html: string): string[] =>
   findHtmlTemplateIslandSpans(html).map((span) => html.slice(span.start, span.end));
@@ -24,6 +26,17 @@ describe('config/templates : island ends outside strings', () => {
       assert.deepEqual(islands(html), expected);
     });
   }
+
+  it('stays linear on a line of escaped quotes that never close', () => {
+    const escaped = "\\'".repeat(60000);
+    const hostile = [`{{ '${escaped} }}`, "{{ \\' }} ".repeat(20000), `{% x '${escaped} %}`];
+    const started = Date.now();
+    for (const html of hostile) {
+      findHtmlTemplateIslandSpans(html);
+      scanTemplate(html);
+    }
+    assert.ok(Date.now() - started < timingBudget(1000), `${Date.now() - started} ms`);
+  });
 
   it('stays linear on many islands and many unclosed openers', () => {
     const many = '{{ "a" }} '.repeat(20000) + '{% '.repeat(20000);

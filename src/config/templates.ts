@@ -260,19 +260,35 @@ function stringEnd(html: string, at: number): number {
   return -1;
 }
 
+/** Per quote character, a stretch of a line in which no quote of it can close. */
+export type OpenQuotes = Map<string, readonly [from: number, to: number]>;
+
 /**
  * Where the island opened at `at` ends: the first closer outside a string. It is
  * never before `firstEnd` (the first closer at all), so it can only protect more;
  * with no closer outside a string before the next island, `firstEnd` stands.
  */
-export function islandEnd(html: string, at: number, closer: string, firstEnd: number): number {
+export function islandEnd(
+  html: string,
+  at: number,
+  closer: string,
+  firstEnd: number,
+  open: OpenQuotes = new Map()
+): number {
   COMMENT_OPENER.lastIndex = at;
   if (COMMENT_OPENER.test(html)) {
     return firstEnd;
   }
   for (let i = at + 2; i < html.length; i += 1) {
     if (html[i] === '"' || html[i] === "'") {
-      const end = stringEnd(html, i);
+      // A quote with no partner: the later ones of its line have none either,
+      // so they are not searched again (a line of them was quadratic).
+      const dead = open.get(html[i]);
+      const end = dead !== undefined && i > dead[0] && i < dead[1] ? -1 : stringEnd(html, i);
+      if (end === -1 && (dead === undefined || i >= dead[1])) {
+        const newline = html.indexOf('\n', i);
+        open.set(html[i], [i, newline === -1 ? html.length : newline]);
+      }
       i = end === -1 ? i : end;
     } else if (html.startsWith(closer, i)) {
       return i + closer.length;
@@ -302,6 +318,7 @@ export function findHtmlTemplateIslandSpans(
   const openers = /\{\{|\{%|<%/g;
   // Kinds with no closer left: remembered, so unclosed openers stay linear.
   const exhausted = new Set<string>();
+  const open: OpenQuotes = new Map();
   let match = openers.exec(html);
   while (match !== null) {
     const closer = ISLAND_CLOSERS[match[0]];
@@ -310,7 +327,7 @@ export function findHtmlTemplateIslandSpans(
       exhausted.add(closer);
       openers.lastIndex = match.index + 1;
     } else {
-      const end = islandEnd(html, match.index, closer, first + closer.length);
+      const end = islandEnd(html, match.index, closer, first + closer.length, open);
       spans.push({ start: match.index, end });
       openers.lastIndex = end;
     }
