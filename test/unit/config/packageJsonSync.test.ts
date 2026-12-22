@@ -39,6 +39,9 @@ interface PkgConfigSection {
 
 const ROOT = join(__dirname, '..', '..', '..');
 
+// The Marketplace accepts up to 30 keywords (vsce does not enforce this locally).
+const MARKETPLACE_MAX_KEYWORDS = 30;
+
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
   contributes: { configuration: PkgConfigSection[] };
   keywords: string[];
@@ -402,8 +405,21 @@ describe('config/packageJsonSync : catalogue ⇄ package.json', () => {
     assert.match(String(prop.description), /Restricted Mode/);
   });
 
-  it('keeps keywords <= 10 and categories unchanged', () => {
-    assert.ok(pkg.keywords.length <= 10, `keywords must stay <= 10 (got ${pkg.keywords.length})`);
+  it('keeps keywords within the Marketplace limit and categories unchanged', () => {
+    assert.ok(pkg.keywords.length <= MARKETPLACE_MAX_KEYWORDS, `keywords must stay <= ${MARKETPLACE_MAX_KEYWORDS} (got ${pkg.keywords.length})`);
     assert.deepEqual(pkg.categories, ['Formatters']);
+  });
+
+  it('gives every enum value its own non-empty enumDescription', () => {
+    for (const section of sections) {
+      for (const [key, prop] of Object.entries(section.properties)) {
+        if (!prop.enum) continue;
+        const descriptions = prop.enumDescriptions ?? [];
+        assert.equal(descriptions.length, prop.enum.length, `${key}: one enumDescription per enum value`);
+        for (const text of descriptions) {
+          assert.ok(text.trim().length > 0, `${key}: enumDescriptions must not be empty`);
+        }
+      }
+    }
   });
 });

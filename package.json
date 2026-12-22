@@ -36,7 +36,16 @@
     "less",
     "html",
     "json",
-    "jsx"
+    "jsx",
+    "vue",
+    "jsonc",
+    "tsx",
+    "prettier",
+    "editorconfig",
+    "beautifier",
+    "html formatter",
+    "css formatter",
+    "code formatter"
   ],
   "main": "./dist/extension.js",
   "capabilities": {
@@ -388,6 +397,10 @@
               "lf",
               "crlf"
             ],
+            "enumDescriptions": [
+              "Unix line endings (LF) in the formatted output.",
+              "Windows line endings (CRLF) in the formatted output."
+            ],
             "scope": "language-overridable",
             "order": 2,
             "description": "Line-ending style applied to formatted output when no editor/project setting governs (lf or crlf).",
@@ -442,6 +455,13 @@
               "end-expand",
               "none",
               "collapse-preserve-inline"
+            ],
+            "enumDescriptions": [
+              "The opening brace stays on the line of its statement (default).",
+              "The opening brace goes on its own line, for blocks and for else.",
+              "The opening brace stays on its line, but else goes on its own line.",
+              "Same placement as collapse; no special brace handling.",
+              "Like collapse, but a block written on one line stays on one line."
             ],
             "scope": "language-overridable",
             "order": 1,
@@ -512,6 +532,11 @@
               "after-newline",
               "preserve-newline"
             ],
+            "enumDescriptions": [
+              "Line breaks go before a binary operator (js-beautify before-newline).",
+              "Line breaks go after a binary operator (js-beautify after-newline).",
+              "Each line break stays where the source put it (js-beautify preserve-newline)."
+            ],
             "scope": "language-overridable",
             "order": 9,
             "description": "Where line-breaking operators are placed relative to the newline (js-beautify operator_position).",
@@ -570,6 +595,10 @@
               "collapse",
               "expand"
             ],
+            "enumDescriptions": [
+              "The opening brace stays on the selector line.",
+              "The opening brace goes on its own line below the selector."
+            ],
             "scope": "language-overridable",
             "description": "Where the opening brace of a CSS, SCSS, LESS or Vue <style> rule goes: collapse keeps it on the selector line, expand puts it on its own line (js-beautify brace_style). It is separate from tidy.brace_style, which is for JavaScript.",
             "markdownDescription": "Where the opening brace of a CSS, SCSS, LESS or Vue <style> rule goes: collapse keeps it on the selector line, expand puts it on its own line (js-beautify brace_style). It is separate from tidy.brace_style, which is for JavaScript.\n\nDocs: [Key settings](https://github.com/ced-lab-gh/tidy-formatter#key-settings).",
@@ -592,6 +621,15 @@
               "aligned-multiple",
               "preserve",
               "preserve-aligned"
+            ],
+            "enumDescriptions": [
+              "Attributes stay on the tag line; the tag wraps only at tidy.wrap_line_length (default).",
+              "Every attribute after the first goes on its own indented line.",
+              "Every attribute after the first goes on its own line, aligned with the first.",
+              "Every attribute goes on its own line, and the closing bracket goes on its own line.",
+              "Aligned wrapping for tags that wrap across lines; otherwise the same as auto.",
+              "Keep the attribute line breaks as written in the source.",
+              "Keep the source line breaks, and align the attributes that wrap."
             ],
             "scope": "language-overridable",
             "order": 1,
@@ -647,6 +685,11 @@
               "keep",
               "separate",
               "normal"
+            ],
+            "enumDescriptions": [
+              "Script and style contents are not indented beyond their tag.",
+              "Script and style contents start at column 0, outside the tag indentation.",
+              "Script and style contents are indented one level inside their tag."
             ],
             "scope": "language-overridable",
             "order": 7,
@@ -764,6 +807,11 @@
               "es5",
               "all"
             ],
+            "enumDescriptions": [
+              "No trailing commas.",
+              "Trailing commas in arrays and objects, where ES5 allows them.",
+              "Trailing commas everywhere they are valid, including function arguments and parameters."
+            ],
             "scope": "language-overridable",
             "order": 5,
             "description": "Where trailing commas are printed (Prettier trailingComma). Stylistic only.",
@@ -792,6 +840,10 @@
               "always",
               "avoid"
             ],
+            "enumDescriptions": [
+              "Always wrap a single arrow parameter in parentheses: (x) => x.",
+              "Omit parentheses around a single arrow parameter when possible: x => x."
+            ],
             "scope": "language-overridable",
             "order": 8,
             "description": "Include parentheses around a sole arrow-function parameter (Prettier arrowParens). Stylistic only.",
@@ -812,6 +864,10 @@
               "preserve",
               "collapse"
             ],
+            "enumDescriptions": [
+              "Keep an object expanded when a line break follows its opening brace.",
+              "Put an object on one line when it fits, even if it was written expanded."
+            ],
             "scope": "language-overridable",
             "order": 10,
             "description": "How an object literal written with a line break after its opening brace is printed: 'preserve' keeps it expanded, 'collapse' joins it onto one line when it fits (Prettier objectWrap). Applies to TypeScript, TSX, JSX and a JavaScript file that contains JSX; it has no effect on JavaScript that js-beautify prints. Stylistic only; does not change the AST.",
@@ -831,6 +887,10 @@
             "enum": [
               "start",
               "end"
+            ],
+            "enumDescriptions": [
+              "Operators stay at the end of a line when a long expression breaks.",
+              "Operators start the next line when a long expression breaks."
             ],
             "scope": "language-overridable",
             "description": "Where a binary operator goes when a long expression breaks across lines: 'end' keeps it at the end of the line, 'start' moves it to the beginning of the next line (Prettier experimentalOperatorPosition). Applies to TypeScript, TSX, JSX and a JavaScript file that contains JSX; it has no effect on JavaScript that js-beautify prints. Stylistic only; does not change the AST.",
