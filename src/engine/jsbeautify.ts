@@ -401,7 +401,13 @@ function runBeautifier(
     case 'css':
       return cssBeautify(source, { ...mapCssOptions(resolved), ...base });
     case 'html':
-      return htmlBeautify(source, { ...mapHtmlOptions(resolved), ...base });
+      // An inline script or style derives its base from the markup around it;
+      // left to inherit indent_level it would use that alone.
+      return htmlBeautify(source, {
+        ...mapHtmlOptions(resolved),
+        ...base,
+        ...(indentLevel > 0 ? { js: { indent_level: 0 }, css: { indent_level: 0 } } : {})
+      } as HTMLBeautifyOptions);
     case 'js':
       return jsBeautify(source, { ...mapJsOptions(resolved), ...base });
     case 'json':

@@ -129,6 +129,15 @@ describe('pipeline/formatDocument : computeFormat on a selection', () => {
         '<div>\n    <div>\n        <p>a</p>\n        <pre>x\n  y</pre>\n    </div>\n</div>\n'
       ));
 
+    it('HTML: an inline script and style move with the markup', () =>
+      expectSelection(
+        'html',
+        '<div>\n    <div><script>a()</script><style>.a{x:1}</style></div>\n</div>\n',
+        '    <div>',
+        '</style></div>',
+        '<div>\n    <div>\n        <script>\n            a()\n        </script>\n        <style>\n            .a {\n                x: 1\n            }\n        </style>\n    </div>\n</div>\n'
+      ));
+
     it('CSS', () =>
       expectSelection(
         'css',

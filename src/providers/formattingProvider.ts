@@ -24,14 +24,14 @@
 //      it); once step 5b restores the slice's own leading whitespace that repair
 //      is invisible again and a break between two adjacent INLINE elements got
 //      written instead. Zero edits, and the user is told which selection to make;
-//   4c. for a SELECTION on the Prettier path only, refuse when the format would
-//      WRITE and the selection overlaps a node that a `// prettier-ignore`
-//      comment OUTSIDE the selection protects (M3-1). A selection hands Prettier
-//      only the selected text, so a directive above the node it protects is not
-//      in what Prettier parses, the node is reprinted as if it had none, and the
-//      guard cannot object (the change is whitespace). Interim rule until a
-//      selection can be formatted against the whole document: zero edits, and
-//      the user is told to use Format Document for that code;
+//   4c. for a SELECTION on the Prettier path only, when the format would WRITE
+//      and the selection overlaps a node that a `// prettier-ignore` comment
+//      OUTSIDE the selection protects (M3-1): Prettier is handed only the
+//      selected text, would reprint the node as if it had no directive, and the
+//      guard could not object (the change is whitespace). The selection is
+//      widened to take the directive in and formatted again; unless every added
+//      byte comes back verbatim, zero edits and the user is told to use Format
+//      Document for that code;
 //   5b. for a SELECTION only, put the slice's own leading and trailing
 //      whitespace runs back around whatever the engine printed. Every
 //      printer trims the edges of the slice it is handed, and at range scope
@@ -158,13 +158,13 @@ export const TAG_SPLIT_WARNING_MESSAGE =
   'Tidy did not apply the format: the selection cuts through a tag, so it is not a complete piece of markup, no equivalence check ran and nothing was changed. Select whole elements and try again. Your file is intact.';
 
 /**
- * Message for the second abort this provider decides ON ITS OWN (M3-1): a
+ * Message for the second abort the pipeline decides ON ITS OWN (M3-1): a
  * SELECTION on the Prettier path that would write, over a node that a
  * `// prettier-ignore` comment OUTSIDE the selection protects. Prettier is handed
  * only the selected text, so it cannot see that comment and would reprint the
  * protected node; Format Document hands it the whole file, where the comment is
- * in view, so that is the remedy named. Interim: the full fix (format against the
- * whole document and map the answer back to a range) is deferred.
+ * in view, so that is the remedy named. Shown only when widening the selection
+ * over the directive was not enough (computeWidened).
  *
  * Unlike the tag-split sentence it does not claim that no check ran: the format
  * and the guard did run, and the guard would have passed, because the lost

@@ -6,9 +6,8 @@
 // it protects, outside the selection, is not in the text Prettier parses, so the
 // protected node is reprinted as if it had no directive at all. The guard cannot
 // object: the change is whitespace, which is exactly what it normalises away. The
-// full fix (hand Prettier the whole document and map the answer back to a range)
-// is deferred; until then the provider REFUSES that one shape, and this module
-// supplies the facts it needs.
+// pipeline therefore widens such a selection over the directive, and refuses it
+// when that is not enough; this module supplies the facts for both.
 //
 // WHICH NODE A DIRECTIVE GOVERNS. It is whichever node Prettier attaches the
 // comment to, because Prettier then prints that node verbatim from the source.
