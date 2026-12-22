@@ -111,7 +111,7 @@ describe('commands/previewFormat : previewRefusal', () => {
       [computed('cancelled'), 'Tidy: preview cancelled, nothing was changed.'],
       [
         computed('unsupported', { languageId: 'go' }),
-        'Tidy: the language "go" is not supported.'
+        'Tidy does not format "go" files. Supported: CSS, SCSS, LESS, HTML, JSON, JSONC, JavaScript, TypeScript, TSX, JSX and Vue.'
       ]
     ];
     for (const [result, message] of cases) {
@@ -123,7 +123,7 @@ describe('commands/previewFormat : previewRefusal', () => {
     const refusal = previewRefusal(
       computed('ignored-file', { configFailClosed: true })
     );
-    assert.match(refusal?.message ?? '', /\.soukformatrc.*left alone/);
+    assert.match(refusal?.message ?? '', /left this file unchanged.*\.soukformatrc/);
   });
 
   it('an engine or config failure is an error, with the bare first line', () => {

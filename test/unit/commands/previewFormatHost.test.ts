@@ -318,7 +318,7 @@ describe('commands/previewFormat : the diff shows what Apply writes (C-10)', () 
     assert.equal(state.displayed.length, 0, 'no diff opens');
     assert.equal(state.applied.length, 0, 'nothing is written');
     assert.ok(
-      state.messages.some((m) => m.includes('.soukformatrc') && m.includes('left alone')),
+      state.messages.some((m) => m.includes('.soukformatrc') && m.includes('left this file unchanged')),
       JSON.stringify(state.messages)
     );
   });

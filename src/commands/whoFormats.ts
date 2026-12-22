@@ -279,7 +279,8 @@ export async function whoFormats(): Promise<void> {
       });
   } catch (error: unknown) {
     void vscode.window.showWarningMessage(
-      `Tidy: could not work out who formats this file (${causeOf(error)}).`
+      `Tidy could not determine who formats this file (${causeOf(error)}). ` +
+        'Run Help: Start Extension Bisect to find an extension that formats on save.'
     );
   }
 }

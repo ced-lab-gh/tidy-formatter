@@ -588,7 +588,7 @@ describe('whoFormats : in a faithful recording host', () => {
       const host = await run({ activeEditorThrows: true });
       assert.equal(host.recorded.shown.length, 1);
       assert.equal(host.recorded.shown[0].kind, 'warning');
-      assert.match(host.recorded.shown[0].message, /^Tidy: could not work out who formats this file \(simulated editor failure\)\.$/);
+      assert.match(host.recorded.shown[0].message, /^Tidy could not determine who formats this file \(simulated editor failure\)\./);
     });
 
     it('reports the base name only, for a file deep in the tree and for an untitled one', async () => {

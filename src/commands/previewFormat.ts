@@ -39,6 +39,7 @@ import type { ComputedFormat } from '../pipeline/formatDocument';
 // babel, ...) embed a multi-line code frame carrying the user's SOURCE, which must
 // never reach a notification. Every error surfaced below goes through it.
 import { sanitizeDetail } from '../diagnostics/lastFormat';
+import { unsupportedLanguageMessage } from '../types';
 
 /** Command id (registered by extension.ts; this module owns only the constant). */
 export const PREVIEW_FORMAT_COMMAND_ID = 'tidy.previewFormat';
@@ -133,7 +134,7 @@ export const NO_CHANGE_REASON =
  * produced and nothing is ever written (ADD-02).
  */
 export const TEMPLATE_COLLISION_MESSAGE =
-  'Tidy: this document collides with the template placeholder scheme, so no safe preview is possible. The file is left intact.';
+  "Tidy left this file unchanged: its text clashes with Tidy's internal placeholders, so no safe format is possible. Your file is intact.";
 
 /**
  * Surfaced when the engine dropped or duplicated a protected placeholder (an
@@ -141,7 +142,7 @@ export const TEMPLATE_COLLISION_MESSAGE =
  * preview is produced and nothing is ever written (ADD-02).
  */
 export const RESTORE_FAILED_MESSAGE =
-  'Tidy: a protected span could not be restored exactly, so no safe preview is possible. The file is left intact.';
+  'Tidy left this file unchanged: a protected section could not be restored exactly. Your file is intact.';
 
 /* -------------------------------------------------------------------------- */
 /* Pure mapping: why no diff is shown                                          */
@@ -221,7 +222,7 @@ export function previewRefusal(
     case 'applied':
       return undefined;
     case 'unsupported':
-      return say(`the language "${languageId}" is not supported.`);
+      return { message: unsupportedLanguageMessage(languageId), isError: false };
     case 'disabled':
       return say(previewDisabledReason(languageId));
     case 'too-large':
@@ -232,11 +233,14 @@ export function previewRefusal(
         )
       );
     case 'ignored-file':
-      return say(
-        result.configFailClosed
-          ? 'the overrides of the .soukformatrc could not be fully evaluated, so the file is left alone.'
-          : PREVIEW_IGNORED_FILE_REASON
-      );
+      return result.configFailClosed
+        ? {
+            message:
+              'Tidy left this file unchanged: the overrides in .soukformatrc could not be fully evaluated. ' +
+              'Simplify their glob patterns, or run Tidy: Show Effective Configuration.',
+            isError: false
+          }
+        : say(PREVIEW_IGNORED_FILE_REASON);
     case 'ignored-marker':
       return say(PREVIEW_IGNORED_MARKER_REASON);
     case 'already-tidy':
@@ -463,7 +467,8 @@ async function showDiffAndOfferApply(
   );
 
   const picked = await vscode.window.showInformationMessage(
-    `Tidy: preview ready for ${baseName}. Click "${APPLY_BUTTON_LABEL}" to apply it (a single Ctrl+Z reverts it).`,
+    `Tidy: preview ready for ${baseName}. Select ${APPLY_BUTTON_LABEL} to write the formatted result. ` +
+      'Undo (Ctrl+Z, Cmd+Z on macOS) reverts it in one step.',
     APPLY_BUTTON_LABEL
   );
 
@@ -494,14 +499,16 @@ async function showDiffAndOfferApply(
     const detail =
       error instanceof Error ? sanitizeDetail(error.message) : 'unknown error';
     void vscode.window.showErrorMessage(
-      `Tidy: could not apply the preview (${detail}).`
+      `Tidy could not apply the preview (${detail}). ` +
+        'Your file was not changed. Run Preview Format (Diff) again.'
     );
     return;
   }
 
   if (!applied) {
     void vscode.window.showWarningMessage(
-      'Tidy: the preview could not be applied (the document may have changed).'
+      'Tidy could not apply the preview because VS Code refused the edit. ' +
+        'Your file was not changed. Run Preview Format (Diff) again.'
     );
   }
 }

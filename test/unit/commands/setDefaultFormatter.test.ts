@@ -136,8 +136,8 @@ describe('commands/setDefaultFormatter : the write is all-or-nothing (C-11)', ()
     );
     // What the caller's toast becomes, verbatim.
     assert.equal(
-      `Tidy: could not save the default formatter (${error.message}).`,
-      'Tidy: could not save the default formatter (EACCES: settings.json is ' +
+      `Tidy could not save the default formatter (${error.message}).`,
+      'Tidy could not save the default formatter (EACCES: settings.json is ' +
         'read-only; no key was left written; rolled back: css, scss).'
     );
   });

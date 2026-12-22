@@ -28,6 +28,7 @@ import { describeSizeLimit, type EffectiveSizeLimit } from '../config/sizeLimit'
 // multi-line payload carrying the user's own content, which must never reach a
 // notification. Every error surfaced below goes through it.
 import { sanitizeDetail } from '../diagnostics/lastFormat';
+import { unsupportedLanguageMessage } from '../types';
 
 export const SHOW_CONFIG_COMMAND_ID = 'tidy.showEffectiveConfiguration';
 
@@ -517,7 +518,7 @@ export async function showEffectiveConfiguration(): Promise<void> {
   const languageId = toSupportedLangId(document.languageId);
   if (!languageId) {
     void vscode.window.showInformationMessage(
-      `Tidy: the language "${document.languageId}" is not supported.`
+      unsupportedLanguageMessage(document.languageId)
     );
     return;
   }
@@ -557,7 +558,8 @@ export async function showEffectiveConfiguration(): Promise<void> {
     const detail =
       error instanceof Error ? sanitizeDetail(error.message) : 'unknown error';
     void vscode.window.showErrorMessage(
-      `Tidy: could not resolve the configuration (${detail}).`
+      `Tidy could not work out the effective configuration (${detail}). ` +
+        'Check your settings and project config files, then run the command again.'
     );
     return;
   }

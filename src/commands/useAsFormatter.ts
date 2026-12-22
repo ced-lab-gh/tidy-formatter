@@ -563,7 +563,7 @@ export async function useAsFormatter(): Promise<void> {
   }
   if (picked.length === 0) {
     void vscode.window.showInformationMessage(
-      'Tidy: no language selected : nothing was changed.'
+      'Tidy: no language was selected, so no setting was changed.'
     );
     return;
   }
@@ -581,7 +581,7 @@ export async function useAsFormatter(): Promise<void> {
   // there is nothing to write.
   if (plan.langs.length === 0) {
     void vscode.window.showInformationMessage(
-      'Tidy: no supported language selected : nothing was changed.'
+      'Tidy: none of the selected languages is supported, so no setting was changed.'
     );
     return;
   }
@@ -592,20 +592,21 @@ export async function useAsFormatter(): Promise<void> {
 
   if (consent.outcome === 'read-failed') {
     void vscode.window.showErrorMessage(
-      `Tidy: could not read your current formatter settings ` +
-        `(${consent.cause}) : nothing was changed.`
+      `Tidy could not read your formatter settings (${consent.cause}). ` +
+        'No setting was changed. Check settings.json for syntax errors, then try again.'
     );
     return;
   }
   if (consent.outcome === 'cancelled') {
     void vscode.window.showInformationMessage(
-      'Tidy: cancelled : no setting was written.'
+      'Tidy: cancelled. No setting was written.'
     );
     return;
   }
   if (consent.outcome === 'write-failed') {
     void vscode.window.showErrorMessage(
-      `Tidy: could not save the default formatter (${consent.cause}).`
+      `Tidy could not save the default formatter (${consent.cause}). ` +
+        'Check that settings.json is valid and writable, then try again.'
     );
     return;
   }
