@@ -120,3 +120,23 @@ describe('batch/analyze : stillAsAnalysed', () => {
     assert.equal(stillAsAnalysed(entry, doc('b', 1)), false);
   });
 });
+
+describe('batch/analyze : undecodable files', () => {
+  it('leaves a file holding U+FFFD alone, without formatting it', async () => {
+    let computedCalls = 0;
+    const entries = await analyzeFiles(
+      [file('latin1')],
+      {
+        open: async () => doc('a{content:"\uFFFD"}'),
+        compute: async () => {
+          computedCalls += 1;
+          return computed('applied', { output: 'new' });
+        }
+      },
+      LIVE
+    );
+    assert.equal(entries?.[0].kind, 'refused');
+    assert.equal(entries?.[0].reason, 'has undecodable characters (check files.encoding)');
+    assert.equal(computedCalls, 0);
+  });
+});

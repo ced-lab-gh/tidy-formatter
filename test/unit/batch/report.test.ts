@@ -46,7 +46,7 @@ describe('batch/report', () => {
     );
     assert.equal(
       recapDetail(counts, ['a.css'], 0),
-      '1 to format\n2 already formatted\n1 skipped (ignored, disabled, too large)\n' +
+      '1 to format\n2 already formatted\n1 skipped (ignored, disabled, too large, unsupported)\n' +
         '1 refused (not proven equivalent, or could not be read)\n\n' +
         'Files are edited, not saved: review them, then save.\n' +
         'Saving runs your own on-save settings.\n\na.css'
@@ -77,5 +77,19 @@ describe('batch/report', () => {
     );
     assert.ok(report.includes('## Formatted (1)'));
     assert.ok(report.includes('- `b.css`: changed during the check, left alone'));
+  });
+});
+
+describe('batch/report : unusual paths', () => {
+  const listed = (path: string): string =>
+    buildReport([{ uri: path, path, kind: 'change' }], 'check');
+
+  it('shows a backtick as it is, inside a longer fence', () => {
+    assert.ok(listed('a`b.css').includes('- ``a`b.css``'));
+    assert.ok(listed('`x.css').includes('- `` `x.css ``'));
+  });
+
+  it('keeps a path with a line break on one line', () => {
+    assert.ok(listed('a\n## b.css').includes('- `a?## b.css`'));
   });
 });

@@ -64,6 +64,13 @@ function classify(result: ComputedFormat): { kind: BatchKind; reason?: string } 
 }
 
 /**
+ * A byte the editor could not decode arrives as U+FFFD, and saving would write
+ * that character over it. A batch edits files nobody has looked at, so such a
+ * file is left alone (one that really holds U+FFFD is left alone too).
+ */
+export const UNDECODABLE_REASON = 'has undecodable characters (check files.encoding)';
+
+/**
  * Format every file in memory, one at a time, yielding between files so the host
  * stays responsive. Undefined once cancelled: a half analysis is never acted on.
  */
@@ -75,11 +82,17 @@ export async function analyzeFiles<U, D extends BatchDocument>(
 ): Promise<BatchEntry<U>[] | undefined> {
   const entries: BatchEntry<U>[] = [];
   for (const { uri, path } of files) {
+    // Yield before each file, so a cancel click can be seen.
+    await new Promise<void>((resolve) => setImmediate(resolve));
     if (token.isCancellationRequested) return undefined;
     onFile?.(path);
     try {
       const document = await deps.open(uri);
       const input = document.getText();
+      if (input.includes('\uFFFD')) {
+        entries.push({ uri, path, kind: 'refused', reason: UNDECODABLE_REASON });
+        continue;
+      }
       const version = document.version;
       const result = await deps.compute(document, path);
       if (result.status === 'cancelled') return undefined;
@@ -96,7 +109,6 @@ export async function analyzeFiles<U, D extends BatchDocument>(
       // The message of a failed read or parse can quote the file: a fixed one.
       entries.push({ uri, path, kind: 'refused', reason: 'could not be read' });
     }
-    await new Promise<void>((resolve) => setImmediate(resolve));
   }
   return token.isCancellationRequested ? undefined : entries;
 }
