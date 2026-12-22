@@ -59,7 +59,7 @@ export function recapDetail(
 
 /** A path on one line: a file name may hold line breaks on some systems. */
 function oneLine(path: string): string {
-  return path.replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, '?');
+  return path.replace(/[\p{Cc}\u2028\u2029]/gu, '?');
 }
 
 /** A Markdown code span that shows the path as it is, backticks included. */
